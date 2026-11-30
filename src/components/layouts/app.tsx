@@ -82,7 +82,7 @@ export const AppLayout: React.FC = () => {
               <TennisBall className="size-8 stroke-[1.75]" />
             </div>
             <Badge variant="outline" className="font-mono text-[11px] tracking-wider uppercase px-2.5 py-0.5">
-              TENNIS VISION
+              Line Ball Tennis Court
             </Badge>
           </div>
 
@@ -142,7 +142,7 @@ export const AppLayout: React.FC = () => {
         <div className="flex items-start justify-between">
           <div>
             <p className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
-              TENNIS VISION
+              Line Ball Tennis Court
             </p>
             <h1 className="text-3xl font-bold tracking-tight text-foreground mt-1">
               {currentTitle}
