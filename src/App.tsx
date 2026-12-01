@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AppLayout } from '@/components/layouts/app'
+import { AppLayout } from '@/layouts/app'
 
 const HomePage = lazy(() => import('@/pages/home'))
 const AnalysisPage = lazy(() => import('@/pages/analysis'))
