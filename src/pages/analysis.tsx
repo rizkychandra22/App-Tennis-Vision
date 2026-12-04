@@ -123,7 +123,7 @@ export default function AnalysisPage() {
           setLiveError('Server mengirim respons live yang tidak dapat dibaca.')
         }
       }
-      socket.onerror = () => setLiveError('Koneksi live ke server gagal. Periksa backend dan konfigurasi API.')
+      socket.onerror = () => setLiveError('Koneksi live ke server gagal. Periksa Endpoint dan konfigurasi API.')
       socket.onclose = () => {
         if (socketRef.current === socket) {
           if (frameTimerRef.current !== null) window.clearInterval(frameTimerRef.current)
@@ -211,7 +211,7 @@ export default function AnalysisPage() {
               <p className="text-xs text-muted-foreground mb-5">Siap untuk dianalisis oleh sistem</p>
               <div className="flex items-center gap-2 w-full max-w-[240px]">
                 <Button type="button" size="sm" variant="outline" onClick={removeSelectedFile} className="rounded-full text-xs h-10 px-3"><X className="size-3.5 mr-1" /> Ganti</Button>
-                <Button type="button" size="sm" onClick={(event) => { event.stopPropagation(); alert(`Pemrosesan video belum tersedia pada endpoint backend saat ini: ${selectedFile.name}`) }} className="rounded-full flex-1 text-xs h-10"><span>Proses</span><ArrowRight className="size-3.5 ml-1" /></Button>
+                <Button type="button" size="sm" onClick={(event) => { event.stopPropagation(); alert(`Pemrosesan video belum tersedia pada endpoint sistem saat ini: ${selectedFile.name}`) }} className="rounded-full flex-1 text-xs h-10"><span>Proses</span><ArrowRight className="size-3.5 ml-1" /></Button>
               </div>
             </div> : <div className="flex flex-col items-center">
               <div className="size-14 rounded-2xl bg-muted/60 border border-border/60 flex items-center justify-center mb-4"><CloudUpload className="size-8" /></div>
@@ -228,7 +228,7 @@ export default function AnalysisPage() {
         <Card className="rounded-3xl border-border/60 shadow-xs bg-card">
           <CardContent className="p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <div><h2 className="text-base font-bold">Kamera Live Streaming</h2><p className="text-xs text-muted-foreground mt-1">Kamera browser mengirim frame ke backend untuk dianalisis.</p></div>
+              <div><h2 className="text-base font-bold">Kamera Live Streaming</h2><p className="text-xs text-muted-foreground mt-1">Kamera browser mengirim frame ke sistem untuk dianalisis.</p></div>
               <Badge variant={liveStatus === 'connected' ? 'secondary' : 'outline'} className="shrink-0 gap-1.5">
                 {liveStatus === 'connected' ? <Wifi className="size-3" /> : <WifiOff className="size-3" />}
                 {liveStatus === 'connected' ? 'Terhubung' : liveStatus === 'requesting' ? 'Meminta kamera' : liveStatus === 'connecting' ? 'Menghubungkan' : liveStatus === 'error' ? 'Terputus' : 'Belum aktif'}
@@ -247,9 +247,8 @@ export default function AnalysisPage() {
             </div>
             <canvas ref={canvasRef} className="hidden" />
 
-            <div className="flex gap-2">
-              {liveStatus === 'idle' || liveStatus === 'error' ? <Button type="button" onClick={startLive} className="flex-1 rounded-full h-10 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"><Camera className="size-4 mr-2" /> Mulai kamera live</Button> : <Button type="button" onClick={stopLive} variant="outline" className="flex-1 rounded-full h-10 text-xs font-semibold"><WifiOff className="size-4 mr-2" /> Hentikan sesi</Button>}
-              {corners.length > 0 && <Button type="button" onClick={() => { setCorners([]); setCalibrationMessage('') }} variant="outline" size="icon" className="rounded-full shrink-0" aria-label="Reset titik kalibrasi"><RotateCcw className="size-4" /></Button>}
+            <div>
+              {liveStatus === 'idle' || liveStatus === 'error' ? <Button type="button" onClick={startLive} className="w-full rounded-full h-10 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"><Camera className="size-4 mr-2" /> Mulai kamera live</Button> : <Button type="button" onClick={stopLive} variant="outline" className="w-full rounded-full h-10 text-xs font-semibold"><WifiOff className="size-4 mr-2" /> Hentikan sesi</Button>}
             </div>
             {liveError && <p role="alert" className="text-xs text-destructive">{liveError}</p>}
 
@@ -262,10 +261,11 @@ export default function AnalysisPage() {
 
             {sessionId && <div className="rounded-xl border border-border/60 p-3 space-y-2">
               <div><p className="text-xs font-semibold">Kalibrasi lapangan</p><p className="text-[11px] text-muted-foreground">Klik 4 sudut lapangan berurutan: kiri jauh, kanan jauh, kanan dekat, kiri dekat ({corners.length}/4).</p></div>
-              <Button type="button" size="sm" onClick={submitCalibration} disabled={corners.length !== 4 || isCalibrating} className="rounded-full text-xs">{isCalibrating ? 'Menyimpan…' : 'Simpan kalibrasi'}</Button>
+              <Button type="button" onClick={submitCalibration} disabled={corners.length !== 4 || isCalibrating} className="-ml-3 w-[calc(100%+1.5rem)] rounded-full h-10 text-xs font-semibold">{isCalibrating ? 'Menyimpan…' : 'Simpan kalibrasi'}</Button>
+              {corners.length > 0 && <Button type="button" onClick={() => { setCorners([]); setCalibrationMessage('') }} variant="outline" className="-ml-3 w-[calc(100%+1.5rem)] rounded-full h-10 text-xs font-semibold"><RotateCcw className="size-4 mr-2" /> Reset titik</Button>}
               {calibrationMessage && <p role="status" className="text-xs text-muted-foreground">{calibrationMessage}</p>}
             </div>}
-            <p className="text-[10px] text-muted-foreground">{sessionCount === null ? 'Daftar sesi belum dapat dimuat.' : `${sessionCount} sesi tersimpan di backend.`} Kamera memerlukan izin browser; RTSP belum didukung backend saat ini.</p>
+            <p className="text-[10px] text-muted-foreground">{sessionCount === null ? 'Daftar sesi belum dapat dimuat.' : `${sessionCount} sesi tersimpan di sistem.`} Kamera memerlukan izin browser; RTSP belum didukung sistem saat ini.</p>
           </CardContent>
         </Card>
         <p className="text-[11px] text-center text-muted-foreground leading-relaxed px-1">Hasil analisis live bergantung pada model yang tersedia di sistem AI Tennis Vision.</p>
