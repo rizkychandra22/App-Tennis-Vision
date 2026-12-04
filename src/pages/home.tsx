@@ -1,7 +1,5 @@
-import { Link } from 'react-router-dom'
-import { Camera, Film, Zap, Target, ArrowRight } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { Camera, Film, Zap, Target } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
 
 interface MetricCardProps {
   icon: React.ComponentType<{ className?: string }>
