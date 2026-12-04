@@ -21,7 +21,7 @@ import {
   getLiveSessions,
   type LiveTelemetry,
   type Point,
-} from '@/lib/live-api'
+} from '@/lib/api/live-stream'
 
 type AnalysisMode = 'upload' | 'live'
 type LiveStatus = 'idle' | 'requesting' | 'connecting' | 'connected' | 'error'
