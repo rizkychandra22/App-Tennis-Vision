@@ -4,7 +4,7 @@ import axiosRetry from 'axios-retry'
 const apiBaseUrl = import.meta.env.VITE_API_URL
 
 if (!apiBaseUrl) {
-  console.error('VITE_API_URL belum dikonfigurasi.')
+  console.error('Endpoint API belum dikonfigurasi.')
 }
 
 export const apiClient = axios.create({
@@ -16,8 +16,8 @@ export const apiClient = axios.create({
 axiosRetry(apiClient, {
   retries: 2,
   retryDelay: axiosRetry.exponentialDelay,
-  // Retry hanya request aman (GET/HEAD) pada gangguan jaringan atau server.
-  // Request POST tidak diulang otomatis agar aksi tidak terduplikasi.
+  // Retry hanya pada gangguan jaringan atau server.
+  // No-Auto Retry Request POST agar aksi tidak terduplikasi.
   retryCondition: (error) => axiosRetry.isNetworkOrIdempotentRequestError(error),
 })
 
