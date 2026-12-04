@@ -254,7 +254,7 @@ export default function AnalysisPage() {
             {liveError && <p role="alert" className="text-xs text-destructive">{liveError}</p>}
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">Bola terdeteksi</p><p className="text-sm font-semibold">{telemetry?.ball_detected ? 'Ya' : telemetry ? 'Tidak' : '—'}</p></div>
+              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">Bola terdeteksi</p><p className="text-sm font-semibold">{telemetry?.ball_detected === true ? 'Ya' : telemetry ? 'Tidak' : '—'}</p></div>
               <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">Kecepatan</p><p className="text-sm font-semibold">{telemetry?.current_speed_kmh != null ? `${telemetry.current_speed_kmh.toFixed(1)} km/jam` : '—'}</p></div>
               <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">Bounce</p><p className="text-sm font-semibold">{telemetry?.bounce_detected ? 'Terdeteksi' : telemetry ? 'Belum' : '—'}</p></div>
               <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">Frame</p><p className="text-sm font-semibold">{telemetry?.frame_idx ?? '—'}</p></div>
@@ -268,7 +268,7 @@ export default function AnalysisPage() {
             <p className="text-[10px] text-muted-foreground">{sessionCount === null ? 'Daftar sesi belum dapat dimuat.' : `${sessionCount} sesi tersimpan di backend.`} Kamera memerlukan izin browser; RTSP belum didukung backend saat ini.</p>
           </CardContent>
         </Card>
-        <p className="text-[11px] text-center text-muted-foreground leading-relaxed px-1">Hasil analisis live bergantung pada model yang tersedia dan aktif di backend.</p>
+        <p className="text-[11px] text-center text-muted-foreground leading-relaxed px-1">Hasil analisis live bergantung pada model yang tersedia di sistem AI Tennis Vision.</p>
       </>}
     </div>
   )
