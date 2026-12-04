@@ -59,7 +59,7 @@ export default function HomePage() {
       </div>
 
       {/* Kartu Aksi Utama: Mulai analisis baru */}
-      <Card className="rounded-3xl border-border/60 shadow-xs bg-card">
+      {/* <Card className="rounded-3xl border-border/60 shadow-xs bg-card">
         <CardHeader className="p-5 pb-0">
           <CardTitle className="text-lg font-bold text-foreground">
             Mulai analisis baru
@@ -80,7 +80,7 @@ export default function HomePage() {
             </Link>
           </Button>
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   )
 }
