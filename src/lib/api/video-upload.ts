@@ -134,6 +134,8 @@ export async function uploadVideoForAnalysis(
     `${ANALYSIS_ENDPOINT}/jobs`,
     createVideoFormData(file, options.calibrationCorners),
     {
+      // Unggahan video dapat jauh lebih lama dari timeout standar apiClient.
+      timeout: 0,
       signal: options.signal,
       onUploadProgress: options.onUploadProgress
         ? (event) => {
