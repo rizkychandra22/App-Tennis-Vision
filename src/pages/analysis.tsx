@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  Activity,
   ArrowRight,
   Camera,
   CloudUpload,
@@ -16,6 +17,13 @@ import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { getApiErrorMessage } from '@/lib/api-client'
 import {
+  getVideoAnalysisJob,
+  getVideoAnalysisResult,
+  uploadVideoForAnalysis,
+  type VideoAnalysisJob,
+  type VideoAnalysisResult,
+} from '@/lib/api/video-upload'
+import {
   calibrateLiveSession,
   createLiveSocket,
   getLiveSessions,
@@ -25,11 +33,25 @@ import {
 
 type AnalysisMode = 'upload' | 'live'
 type LiveStatus = 'idle' | 'requesting' | 'connecting' | 'connected' | 'error'
+type UploadPhase = 'idle' | 'uploading' | 'queued' | 'processing' | 'loading-result' | 'done' | 'failed'
+
+function formatEta(seconds: number | null): string | null {
+  if (seconds === null || !Number.isFinite(seconds)) return null
+  const rounded = Math.max(0, Math.round(seconds))
+  const minutes = Math.floor(rounded / 60)
+  const remainingSeconds = rounded % 60
+  return minutes > 0 ? `${minutes} m ${remainingSeconds} dtk` : `${remainingSeconds} dtk`
+}
 
 export default function AnalysisPage() {
   const [mode, setMode] = useState<AnalysisMode>('upload')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const [uploadPhase, setUploadPhase] = useState<UploadPhase>('idle')
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const [videoJob, setVideoJob] = useState<VideoAnalysisJob | null>(null)
+  const [videoResult, setVideoResult] = useState<VideoAnalysisResult | null>(null)
+  const [uploadError, setUploadError] = useState('')
   const [liveStatus, setLiveStatus] = useState<LiveStatus>('idle')
   const [liveError, setLiveError] = useState('')
   const [sessionId, setSessionId] = useState('')
@@ -45,9 +67,16 @@ export default function AnalysisPage() {
   const socketRef = useRef<WebSocket | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const frameTimerRef = useRef<number | null>(null)
+  const jobPollTimerRef = useRef<number | null>(null)
+  const uploadRunRef = useRef(0)
+  const uploadAbortRef = useRef<AbortController | null>(null)
+  const isUploadBusy = uploadPhase === 'uploading' || uploadPhase === 'queued' || uploadPhase === 'processing' || uploadPhase === 'loading-result'
 
   useEffect(() => () => {
     if (frameTimerRef.current !== null) window.clearInterval(frameTimerRef.current)
+    if (jobPollTimerRef.current !== null) window.clearTimeout(jobPollTimerRef.current)
+    uploadRunRef.current += 1
+    uploadAbortRef.current?.abort()
     socketRef.current?.close()
     streamRef.current?.getTracks().forEach((track) => track.stop())
   }, [])
@@ -170,18 +199,117 @@ export default function AnalysisPage() {
     }
   }
 
+  const clearVideoAnalysis = () => {
+    uploadRunRef.current += 1
+    if (jobPollTimerRef.current !== null) window.clearTimeout(jobPollTimerRef.current)
+    jobPollTimerRef.current = null
+    uploadAbortRef.current?.abort()
+    uploadAbortRef.current = null
+    setUploadPhase('idle')
+    setUploadProgress(null)
+    setVideoJob(null)
+    setVideoResult(null)
+    setUploadError('')
+  }
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files?.[0]) setSelectedFile(event.target.files[0])
+    const file = event.target.files?.[0]
+    if (!file) return
+    clearVideoAnalysis()
+    setSelectedFile(file)
   }
 
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     setIsDragging(false)
-    if (event.dataTransfer.files[0]) setSelectedFile(event.dataTransfer.files[0])
+    const file = event.dataTransfer.files[0]
+    if (file && !isUploadBusy) {
+      clearVideoAnalysis()
+      setSelectedFile(file)
+    }
+  }
+
+  const pollVideoJob = (jobId: string, runId: number) => {
+    const checkStatus = async () => {
+      if (runId !== uploadRunRef.current) return
+      try {
+        const job = await getVideoAnalysisJob(jobId)
+        if (runId !== uploadRunRef.current) return
+        setVideoJob(job)
+
+        if (job.status === 'failed') {
+          setUploadPhase('failed')
+          setUploadError(job.error || 'Analisis video gagal diproses oleh backend.')
+          return
+        }
+
+        if (job.status === 'done') {
+          setUploadPhase('loading-result')
+          const result = await getVideoAnalysisResult(job.job_id)
+          if (runId !== uploadRunRef.current) return
+          setVideoResult(result)
+          setUploadPhase('done')
+          return
+        }
+
+        setUploadPhase(job.status === 'queued' ? 'queued' : 'processing')
+        jobPollTimerRef.current = window.setTimeout(() => void checkStatus(), 2000)
+      } catch (error) {
+        if (runId !== uploadRunRef.current) return
+        setUploadPhase('failed')
+        setUploadError(getApiErrorMessage(error, 'Status analisis tidak dapat diambil.'))
+      }
+    }
+
+    void checkStatus()
+  }
+
+  const startVideoAnalysis = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    if (!selectedFile || isUploadBusy) return
+
+    if (uploadPhase === 'failed' && videoJob && videoJob.status !== 'failed') {
+      uploadRunRef.current += 1
+      const runId = uploadRunRef.current
+      setUploadError('')
+      setUploadPhase(videoJob.status === 'queued' ? 'queued' : videoJob.status === 'done' ? 'loading-result' : 'processing')
+      pollVideoJob(videoJob.job_id, runId)
+      return
+    }
+
+    if (jobPollTimerRef.current !== null) window.clearTimeout(jobPollTimerRef.current)
+    uploadRunRef.current += 1
+    const runId = uploadRunRef.current
+    const controller = new AbortController()
+    uploadAbortRef.current = controller
+    setUploadPhase('uploading')
+    setUploadProgress(0)
+    setVideoJob(null)
+    setVideoResult(null)
+    setUploadError('')
+
+    try {
+      const job = await uploadVideoForAnalysis(selectedFile, {
+        signal: controller.signal,
+        onUploadProgress: (progress) => setUploadProgress(progress),
+      })
+      if (runId !== uploadRunRef.current) return
+      setVideoJob(job)
+      setUploadProgress(1)
+      setUploadPhase(job.status === 'queued' ? 'queued' : 'processing')
+      pollVideoJob(job.job_id, runId)
+    } catch (error) {
+      if (runId !== uploadRunRef.current) return
+      setUploadPhase('failed')
+      setUploadError(getApiErrorMessage(error, 'Video gagal diunggah.'))
+    } finally {
+      if (uploadAbortRef.current === controller) uploadAbortRef.current = null
+    }
   }
 
   const removeSelectedFile = (event: React.MouseEvent) => {
     event.stopPropagation()
+    clearVideoAnalysis()
     setSelectedFile(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
@@ -201,17 +329,17 @@ export default function AnalysisPage() {
       </div>
 
       {mode === 'upload' && <>
-        <input ref={fileInputRef} type="file" accept="video/mp4,video/quicktime,video/webm" className="hidden" onChange={handleFileChange} />
-        <Card onClick={() => fileInputRef.current?.click()} onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); setIsDragging(true) }} onDragLeave={() => setIsDragging(false)} className={`rounded-3xl border-border/60 shadow-xs bg-card transition-all cursor-pointer min-h-[340px] flex flex-col justify-center ${isDragging ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : 'hover:border-border'}`}>
+        <input ref={fileInputRef} type="file" accept=".mp4,.mov,.avi,.mkv,.webm,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm" className="hidden" onChange={handleFileChange} />
+        <Card onClick={() => { if (!isUploadBusy) fileInputRef.current?.click() }} onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); if (!isUploadBusy) setIsDragging(true) }} onDragLeave={() => setIsDragging(false)} className={`rounded-3xl border-border/60 shadow-xs bg-card transition-all ${isUploadBusy ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'} min-h-[340px] flex flex-col justify-center ${isDragging ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : 'hover:border-border'}`}>
           <CardContent className="p-6 flex flex-col items-center justify-center text-center">
             {selectedFile ? <div className="w-full flex flex-col items-center">
               <div className="size-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mb-3"><FileVideo className="size-7" /></div>
               <Badge variant="secondary" className="mb-2 text-[10px] font-mono">{(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • {selectedFile.type.split('/')[1]?.toUpperCase() || 'VIDEO'}</Badge>
               <h2 className="text-base font-bold mb-1 max-w-[220px] truncate">{selectedFile.name}</h2>
-              <p className="text-xs text-muted-foreground mb-5">Siap untuk dianalisis oleh sistem</p>
+              <p className="text-xs text-muted-foreground mb-5">{isUploadBusy ? 'Video sedang diproses.' : 'Siap untuk dianalisis oleh sistem.'}</p>
               <div className="flex items-center gap-2 w-full max-w-[240px]">
-                <Button type="button" size="sm" variant="outline" onClick={removeSelectedFile} className="rounded-full text-xs h-10 px-3"><X className="size-3.5 mr-1" /> Ganti</Button>
-                <Button type="button" size="sm" onClick={(event) => { event.stopPropagation(); alert(`Pemrosesan video belum tersedia pada endpoint sistem saat ini: ${selectedFile.name}`) }} className="rounded-full flex-1 text-xs h-10"><span>Proses</span><ArrowRight className="size-3.5 ml-1" /></Button>
+                <Button type="button" size="sm" variant="outline" onClick={removeSelectedFile} disabled={isUploadBusy} className="rounded-full text-xs h-10 px-3"><X className="size-3.5 mr-1" /> Ganti</Button>
+                <Button type="button" size="sm" onClick={startVideoAnalysis} disabled={isUploadBusy} className="rounded-full flex-1 text-xs h-10"><span>{uploadPhase === 'done' ? 'Analisis ulang' : uploadPhase === 'failed' ? 'Coba lagi' : isUploadBusy ? 'Memproses…' : 'Proses'}</span>{isUploadBusy ? <Activity className="size-3.5 ml-1 animate-pulse" /> : <ArrowRight className="size-3.5 ml-1" />}</Button>
               </div>
             </div> : <div className="flex flex-col items-center">
               <div className="size-14 rounded-2xl bg-muted/60 border border-border/60 flex items-center justify-center mb-4"><CloudUpload className="size-8" /></div>
@@ -221,7 +349,45 @@ export default function AnalysisPage() {
             </div>}
           </CardContent>
         </Card>
-        <p className="text-[11px] text-center text-muted-foreground">Mode video rekaman • Format: MP4, MOV, WEBM.</p>
+        {uploadPhase !== 'idle' && <Card className="rounded-2xl border-border/60 shadow-xs bg-card">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold">{uploadPhase === 'uploading' ? 'Mengunggah video' : uploadPhase === 'queued' ? 'Menunggu antrean' : uploadPhase === 'processing' ? 'Menganalisis video' : uploadPhase === 'loading-result' ? 'Memuat hasil analisis' : uploadPhase === 'done' ? 'Analisis selesai' : 'Analisis gagal'}</p>
+              {(uploadPhase === 'done' || uploadPhase === 'failed') && <Badge variant={uploadPhase === 'done' ? 'secondary' : 'destructive'}>{uploadPhase === 'done' ? 'Selesai' : 'Gagal'}</Badge>}
+            </div>
+
+            {uploadPhase === 'uploading' && <>
+              <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${uploadProgress === null ? 5 : Math.max(0, Math.min(100, uploadProgress * 100))}%` }} /></div>
+              <p className="text-[11px] text-muted-foreground">{uploadProgress === null ? 'Mengirim file ke server…' : `${Math.round(uploadProgress * 100)}% terkirim`}</p>
+            </>}
+
+            {(uploadPhase === 'queued' || uploadPhase === 'processing' || uploadPhase === 'loading-result') && videoJob && <>
+              {uploadPhase !== 'loading-result' && <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(0, Math.min(100, videoJob.progress * 100))}%` }} /></div>}
+              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                <span>{videoJob.status === 'queued' ? `Posisi antrean: ${videoJob.queue_position ?? '—'}` : `${Math.round(videoJob.progress * 100)}% · ${videoJob.frames_done}${videoJob.total_frames ? `/${videoJob.total_frames}` : ''} frame`}</span>
+                {formatEta(videoJob.eta_seconds) && <span>Perkiraan: {formatEta(videoJob.eta_seconds)}</span>}
+              </div>
+            </>}
+
+            {uploadError && <p role="alert" className="text-xs text-destructive">{uploadError}</p>}
+          </CardContent>
+        </Card>}
+
+        {videoResult && <Card className="rounded-2xl border-border/60 shadow-xs bg-card">
+          <CardContent className="p-4 space-y-3">
+            <div><h3 className="text-sm font-bold">Ringkasan hasil</h3><p className="text-[11px] text-muted-foreground">{videoResult.duration_seconds.toFixed(1)} detik · {videoResult.fps.toFixed(1)} FPS · {videoResult.total_frames} frame</p></div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">Bounce</p><p className="text-sm font-semibold">{videoResult.summary.total_bounces}</p></div>
+              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">IN / OUT</p><p className="text-sm font-semibold">{videoResult.summary.in_count} / {videoResult.summary.out_count}</p></div>
+              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">Kecepatan maks.</p><p className="text-sm font-semibold">{videoResult.summary.max_speed_kmh == null ? '—' : `${videoResult.summary.max_speed_kmh.toFixed(1)} km/jam`}</p></div>
+              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">IN</p><p className="text-sm font-semibold">{videoResult.summary.in_percentage.toFixed(1)}%</p></div>
+            </div>
+            {Array.isArray(videoResult.pipeline?.warnings) && videoResult.pipeline.warnings.length > 0 && <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-[11px] text-muted-foreground"><p className="font-semibold text-foreground mb-1">Catatan hasil</p>{videoResult.pipeline.warnings.map((warning, index) => <p key={`${index}-${String(warning)}`}>• {String(warning)}</p>)}</div>}
+            {videoResult.bounces.length > 0 && <div className="space-y-1.5"><p className="text-xs font-semibold">Pantulan terdeteksi</p><div className="max-h-48 overflow-y-auto divide-y divide-border/60">{videoResult.bounces.map((bounce) => <div key={`${bounce.bounce_index}-${bounce.frame_idx}`} className="flex items-center justify-between gap-2 py-2 text-[11px]"><span>Bounce {bounce.bounce_index} · {bounce.timestamp.toFixed(2)} dtk</span><span className={bounce.is_in ? 'text-emerald-600' : 'text-destructive'}>{bounce.is_in ? 'IN' : 'OUT'}</span><span className="text-muted-foreground">{bounce.speed_kmh == null ? '—' : `${bounce.speed_kmh.toFixed(1)} km/jam`}</span></div>)}</div></div>}
+            {videoResult.bounces.length === 0 && <p className="text-[11px] text-muted-foreground">Tidak ada pantulan yang terdeteksi pada video ini.</p>}
+          </CardContent>
+        </Card>}
+        <p className="text-[11px] text-center text-muted-foreground">Mode video rekaman • Format: MP4, MOV, AVI, MKV, WEBM.</p>
       </>}
 
       {mode === 'live' && <>
