@@ -344,7 +344,7 @@ export default function AnalysisPage() {
             <NativeSelectOption value="doubles">Ganda</NativeSelectOption>
           </NativeSelect>
         </div>
-        <Card onClick={() => { if (!isUploadBusy) fileInputRef.current?.click() }} onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); if (!isUploadBusy) setIsDragging(true) }} onDragLeave={() => setIsDragging(false)} className={`rounded-3xl border-border/60 shadow-xs bg-card transition-all ${isUploadBusy ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'} min-h-[340px] flex flex-col justify-center ${isDragging ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : 'hover:border-border'}`}>
+        <Card onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); if (!isUploadBusy) setIsDragging(true) }} onDragLeave={() => setIsDragging(false)} className={`rounded-3xl border-border/60 shadow-xs bg-card transition-all ${isUploadBusy ? 'opacity-90' : ''} min-h-[340px] flex flex-col justify-center ${isDragging ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : ''}`}>
           <CardContent className="p-6 flex flex-col items-center justify-center text-center">
             {selectedFile ? <div className="w-full flex flex-col items-center">
               <div className="size-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mb-3"><FileVideo className="size-7" /></div>
@@ -359,7 +359,7 @@ export default function AnalysisPage() {
               <div className="size-14 rounded-2xl bg-muted/60 border border-border/60 flex items-center justify-center mb-4"><CloudUpload className="size-8" /></div>
               <h2 className="text-base font-bold mb-1.5">Upload Video Tenis</h2>
               <p className="text-xs text-muted-foreground max-w-[240px] leading-relaxed mb-5">Pilih file video rekaman untuk diproses.</p>
-              <Button type="button" variant="outline" size="sm" className="rounded-full text-xs px-4 h-9 pointer-events-none">Pilih File Video</Button>
+              <Button type="button" variant="outline" size="sm" onClick={(event) => { event.stopPropagation(); if (!isUploadBusy) fileInputRef.current?.click() }} disabled={isUploadBusy} className="rounded-full text-xs px-4 h-9">Pilih File Video</Button>
             </div>}
           </CardContent>
         </Card>
