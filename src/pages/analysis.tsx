@@ -14,12 +14,14 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { cn } from '@/lib/utils'
 import { getApiErrorMessage } from '@/lib/api-client'
 import {
   getVideoAnalysisJob,
   getVideoAnalysisResult,
   uploadVideoForAnalysis,
+  type VideoGameMode,
   type VideoAnalysisJob,
   type VideoAnalysisResult,
 } from '@/lib/api/video-upload'
@@ -46,6 +48,7 @@ function formatEta(seconds: number | null): string | null {
 export default function AnalysisPage() {
   const [mode, setMode] = useState<AnalysisMode>('upload')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [gameMode, setGameMode] = useState<VideoGameMode>('singles')
   const [isDragging, setIsDragging] = useState(false)
   const [uploadPhase, setUploadPhase] = useState<UploadPhase>('idle')
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
@@ -290,6 +293,7 @@ export default function AnalysisPage() {
 
     try {
       const job = await uploadVideoForAnalysis(selectedFile, {
+        gameMode,
         signal: controller.signal,
         onUploadProgress: (progress) => setUploadProgress(progress),
       })
@@ -330,6 +334,16 @@ export default function AnalysisPage() {
 
       {mode === 'upload' && <>
         <input ref={fileInputRef} type="file" accept=".mp4,.mov,.avi,.mkv,.webm,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm" className="hidden" onChange={handleFileChange} />
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card px-4 py-3">
+          <div>
+            <p className="text-xs font-semibold">Mode lapangan</p>
+            <p className="text-[10px] text-muted-foreground">Pilih batas samping untuk IN / OUT.</p>
+          </div>
+          <NativeSelect value={gameMode} onChange={(event) => setGameMode(event.target.value as VideoGameMode)} disabled={isUploadBusy} className="w-32 shrink-0">
+            <NativeSelectOption value="singles">Tunggal</NativeSelectOption>
+            <NativeSelectOption value="doubles">Ganda</NativeSelectOption>
+          </NativeSelect>
+        </div>
         <Card onClick={() => { if (!isUploadBusy) fileInputRef.current?.click() }} onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); if (!isUploadBusy) setIsDragging(true) }} onDragLeave={() => setIsDragging(false)} className={`rounded-3xl border-border/60 shadow-xs bg-card transition-all ${isUploadBusy ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'} min-h-[340px] flex flex-col justify-center ${isDragging ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : 'hover:border-border'}`}>
           <CardContent className="p-6 flex flex-col items-center justify-center text-center">
             {selectedFile ? <div className="w-full flex flex-col items-center">
@@ -375,14 +389,26 @@ export default function AnalysisPage() {
 
         {videoResult && <Card className="rounded-2xl border-border/60 shadow-xs bg-card">
           <CardContent className="p-4 space-y-3">
-            <div><h3 className="text-sm font-bold">Ringkasan hasil</h3><p className="text-[11px] text-muted-foreground">{videoResult.duration_seconds.toFixed(1)} detik · {videoResult.fps.toFixed(1)} FPS · {videoResult.total_frames} frame</p></div>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold">Ringkasan hasil</h3>
+                <p className="text-[11px] text-muted-foreground">Video {videoResult.duration_seconds.toFixed(1)} detik · {videoResult.fps.toFixed(1)} FPS · {videoResult.total_frames} frame</p>
+                <p className="text-[11px] text-muted-foreground">Proses {videoResult.pipeline?.processing_seconds == null ? '—' : `${videoResult.pipeline.processing_seconds.toFixed(1)} detik`} · {videoResult.pipeline?.processing_fps == null ? '—' : `${videoResult.pipeline.processing_fps.toFixed(2)} frame/detik`}</p>
+              </div>
+              {videoResult.pipeline?.game_mode && <Badge variant="outline">{videoResult.pipeline.game_mode === 'doubles' ? 'Ganda' : 'Tunggal'}</Badge>}
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">Bounce</p><p className="text-sm font-semibold">{videoResult.summary.total_bounces}</p></div>
-              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">IN / OUT</p><p className="text-sm font-semibold">{videoResult.summary.in_count} / {videoResult.summary.out_count}</p></div>
+              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">IN / OUT</p><p className="text-sm font-semibold">{videoResult.summary.in_count == null || videoResult.summary.out_count == null ? 'Tidak diketahui' : `${videoResult.summary.in_count} / ${videoResult.summary.out_count}`}</p></div>
               <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">Kecepatan maks.</p><p className="text-sm font-semibold">{videoResult.summary.max_speed_kmh == null ? '—' : `${videoResult.summary.max_speed_kmh.toFixed(1)} km/jam`}</p></div>
-              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">IN</p><p className="text-sm font-semibold">{videoResult.summary.in_percentage.toFixed(1)}%</p></div>
+              <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">IN</p><p className="text-sm font-semibold">{videoResult.summary.in_percentage == null ? 'Tidak diketahui' : `${videoResult.summary.in_percentage.toFixed(1)}%`}</p></div>
             </div>
-            {videoResult.bounces.length > 0 && <div className="space-y-1.5"><p className="text-xs font-semibold">Pantulan terdeteksi</p><div className="max-h-48 overflow-y-auto divide-y divide-border/60">{videoResult.bounces.map((bounce) => <div key={`${bounce.bounce_index}-${bounce.frame_idx}`} className="flex items-center justify-between gap-2 py-2 text-[11px]"><span>Bounce {bounce.bounce_index} · {bounce.timestamp.toFixed(2)} dtk</span><span className={bounce.is_in ? 'text-emerald-600' : 'text-destructive'}>{bounce.is_in ? 'IN' : 'OUT'}</span><span className="text-muted-foreground">{bounce.speed_kmh == null ? '—' : `${bounce.speed_kmh.toFixed(1)} km/jam`}</span></div>)}</div></div>}
+            {videoResult.pipeline?.speed_method === 'avg_hit_to_bounce' && <p className="text-[10px] text-muted-foreground">Kecepatan adalah rata-rata dari pukulan sampai pantulan, bukan kecepatan bola saat lepas raket.</p>}
+            {videoResult.bounces.length > 0 && <div className="space-y-1.5"><p className="text-xs font-semibold">Pantulan terdeteksi</p><div className="max-h-48 overflow-y-auto divide-y divide-border/60">{videoResult.bounces.map((bounce) => {
+              const callLabel = bounce.is_in === true ? 'IN' : bounce.is_in === false ? 'OUT' : 'Tidak diketahui'
+              const callClass = bounce.is_in === true ? 'text-emerald-600' : bounce.is_in === false ? 'text-destructive' : 'text-muted-foreground'
+              return <div key={`${bounce.bounce_index}-${bounce.frame_idx}`} className="flex items-center justify-between gap-2 py-2 text-[11px]"><span title={`Frame ${bounce.frame_idx}`}>Bounce {bounce.bounce_index} · {bounce.timestamp.toFixed(2)} dtk</span><span className={callClass}>{callLabel}</span><span className="text-muted-foreground">{bounce.speed_kmh == null ? '—' : `${bounce.speed_kmh.toFixed(1)} km/jam`}</span></div>
+            })}</div></div>}
             {videoResult.bounces.length === 0 && <p className="text-[11px] text-muted-foreground">Tidak ada pantulan yang terdeteksi pada video ini.</p>}
             {Array.isArray(videoResult.pipeline?.warnings) && videoResult.pipeline.warnings.length > 0 && <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-[11px] text-muted-foreground"><p className="font-semibold text-foreground mb-1">Catatan hasil</p>{videoResult.pipeline.warnings.map((warning, index) => <p key={`${index}-${String(warning)}`}>• {String(warning)}</p>)}</div>}
           </CardContent>

@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api-client'
+import type { VideoBounce } from '@/lib/api/video-upload'
 
 export type Point = { x: number; y: number }
 
@@ -10,13 +11,17 @@ export type LiveTelemetry = {
   ball_detected?: boolean
   current_speed_kmh?: number | null
   bounce_detected?: boolean
-  last_bounce?: { x?: number; y?: number } | null
+  last_bounce?: VideoBounce | null
   recent_trajectory?: Point[]
 }
 
 export type LiveSession = {
   session_id: string
-  [key: string]: unknown
+  created_at: number
+  is_active: boolean
+  calibrated: boolean
+  total_frames_processed: number
+  total_bounces_detected: number
 }
 
 export function createLiveSocket(): WebSocket {

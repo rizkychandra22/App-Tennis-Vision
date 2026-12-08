@@ -2,6 +2,7 @@ import type { AxiosProgressEvent } from 'axios'
 import { apiClient } from '@/lib/api-client'
 
 export type VideoPoint = { x: number; y: number }
+export type VideoGameMode = 'singles' | 'doubles'
 
 export type VideoTrajectoryPoint = {
   frame_idx: number
@@ -16,18 +17,19 @@ export type VideoBounce = {
   frame_idx: number
   timestamp: number
   pixel_coord: VideoPoint
-  court_coord: VideoPoint
+  court_coord: VideoPoint | null
   speed_kmh: number | null
-  is_in: boolean
-  distance_to_line_cm: number
+  is_in: boolean | null
+  distance_to_line_cm: number | null
+  hit_frame_idx?: number | null
 }
 
 export type VideoAnalysisSummary = {
   total_shots: number | null
   total_bounces: number
-  in_count: number
-  out_count: number
-  in_percentage: number
+  in_count: number | null
+  out_count: number | null
+  in_percentage: number | null
   max_speed_kmh: number | null
   avg_speed_kmh: number | null
 }
@@ -41,12 +43,36 @@ export type VideoAnalysisResult = {
   bounces: VideoBounce[]
   summary: VideoAnalysisSummary
   trajectory_sample: VideoTrajectoryPoint[]
-  pipeline?: Record<string, unknown> | null
+  pipeline?: VideoAnalysisPipeline | null
+}
+
+export type VideoAnalysisPipeline = {
+  original_filename?: string | null
+  created_at?: string | null
+  detector?: string | null
+  tracknet_backend?: string | null
+  bounce_method?: string | null
+  calibration?: string | null
+  game_mode?: VideoGameMode | null
+  court_reliable?: boolean | null
+  speed_method?: string | null
+  speed?: Record<string, number>
+  device?: string | null
+  frames_processed?: number
+  frames_with_ball?: number
+  processing_seconds?: number | null
+  processing_fps?: number | null
+  processing_to_video_ratio?: number | null
+  timings_s?: Record<string, number>
+  timestamp_resolution_s?: number | null
+  warnings?: string[]
+  [key: string]: unknown
 }
 
 export type AnalyzeVideoOptions = {
   /** Empat sudut lapangan: kiri-jauh, kanan-jauh, kanan-dekat, kiri-dekat. */
   calibrationCorners?: [VideoPoint, VideoPoint, VideoPoint, VideoPoint]
+  gameMode?: VideoGameMode
   onUploadProgress?: (progress: number | null, event: AxiosProgressEvent) => void
   signal?: AbortSignal
 }
@@ -77,12 +103,13 @@ export type VideoAnalysisListItem = {
   created_at: string | null
   duration_seconds: number
   total_bounces: number
-  in_count: number
-  out_count: number
-  in_percentage: number
+  in_count: number | null
+  out_count: number | null
+  in_percentage: number | null
   max_speed_kmh: number | null
   detector: string | null
   calibration: string | null
+  game_mode: VideoGameMode | null
 }
 
 /** Nama tipe lama dipertahankan untuk pemanggil yang sudah menggunakannya. */
@@ -90,13 +117,18 @@ export type UploadVideoOptions = AnalyzeVideoOptions
 
 const ANALYSIS_ENDPOINT = 'v1/analysis'
 
-function createVideoFormData(file: File, corners?: AnalyzeVideoOptions['calibrationCorners']): FormData {
+function createVideoFormData(
+  file: File,
+  corners?: AnalyzeVideoOptions['calibrationCorners'],
+  gameMode?: VideoGameMode,
+): FormData {
   const formData = new FormData()
   formData.append('file', file)
 
   if (corners) {
     formData.append('calibration_corners', JSON.stringify(corners.map(({ x, y }) => [x, y])))
   }
+  if (gameMode) formData.append('game_mode', gameMode)
 
   return formData
 }
@@ -108,7 +140,7 @@ export async function analyzeUploadedVideo(
 ): Promise<VideoAnalysisResult> {
   const response = await apiClient.post<VideoAnalysisResult>(
     `${ANALYSIS_ENDPOINT}/analyze`,
-    createVideoFormData(file, options.calibrationCorners),
+    createVideoFormData(file, options.calibrationCorners, options.gameMode),
     {
       // Analisis berjalan sampai semua frame selesai diproses.
       timeout: 0,
@@ -132,7 +164,7 @@ export async function uploadVideoForAnalysis(
 ): Promise<VideoAnalysisJob> {
   const response = await apiClient.post<VideoAnalysisJob>(
     `${ANALYSIS_ENDPOINT}/jobs`,
-    createVideoFormData(file, options.calibrationCorners),
+    createVideoFormData(file, options.calibrationCorners, options.gameMode),
     {
       // Unggahan video dapat jauh lebih lama dari timeout standar apiClient.
       timeout: 0,
