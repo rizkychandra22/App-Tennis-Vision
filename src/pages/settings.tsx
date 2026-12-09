@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import {
-  Camera,
   Sliders,
   Info,
   ChevronRight,
@@ -12,85 +11,27 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
+import { getVideoGameMode, saveVideoGameMode, type VideoGameMode } from '@/lib/detection-preferences'
 
-type ActiveSubView = 'main' | 'kalibrasi' | 'parameter' | 'tentang'
+type ActiveSubView = 'main' | 'parameter' | 'tentang'
 
 export default function SettingsPage() {
   const [activeView, setActiveView] = useState<ActiveSubView>('main')
 
   // Parameter State
-  const [courtType, setCourtType] = useState<'single' | 'double'>('single')
+  const [courtType, setCourtType] = useState<VideoGameMode>(getVideoGameMode)
   const [sensitivity, setSensitivity] = useState<'normal' | 'high'>('high')
   const [showTrajectory, setShowTrajectory] = useState(true)
 
+  const updateCourtType = (mode: VideoGameMode) => {
+    setCourtType(mode)
+    saveVideoGameMode(mode)
+  }
+
   return (
     <div className="space-y-3 pt-1">
-      {/* 1. SUBVIEW: KALIBRASI KAMERA */}
-      {activeView === 'kalibrasi' && (
-        <div className="space-y-4">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setActiveView('main')}
-            className="text-xs -ml-2 text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5 mr-1" /> Kembali ke Pengaturan
-          </Button>
-
-          <Card className="rounded-3xl border-border/60 shadow-xs bg-card">
-            <CardContent className="p-5 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="size-11 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-                  <Camera className="size-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-foreground">
-                    Kalibrasi Kamera
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Penyesuaian matriks homografi lapangan tenis
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-muted/50 border border-border/50 p-4 space-y-3 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Status Kalibrasi Garis</span>
-                  <Badge variant="outline" className="border-emerald-500/50 text-emerald-600 font-mono text-[10px]">
-                    ✓ Terkalibrasi (ITF 2D)
-                  </Badge>
-                </div>
-
-                <Separator />
-
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Sudut Kemiringan Kamera</span>
-                  <span className="font-mono font-medium text-foreground">~35° Elevated</span>
-                </div>
-
-                <Separator />
-
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Rekomendasi Penempatan</span>
-                  <span className="font-medium text-foreground">Belakang Baseline (Pusat)</span>
-                </div>
-              </div>
-
-              <Button
-                type="button"
-                className="w-full rounded-full h-11 text-xs font-semibold shadow-xs flex items-center justify-center gap-2"
-                onClick={() => alert('Fitur kalibrasi ulang sudut kamera via feed kamera aktif.')}
-              >
-                <Camera className="size-3.5" />
-                <span>Mulai Ulang Kalibrasi Garis</span>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* 2. SUBVIEW: PARAMETER DETEKSI */}
+      {/* SUBVIEW: PARAMETER DETEKSI */}
       {activeView === 'parameter' && (
         <div className="space-y-4">
           <Button
@@ -122,27 +63,28 @@ export default function SettingsPage() {
               {/* Tipe Lapangan */}
               <div className="space-y-2">
                 <label className="text-xs font-medium text-foreground">
-                  Format Lapangan Tenis
+                  Mode Lapangan untuk Video Upload
                 </label>
+                <p className="text-[11px] text-muted-foreground">Menentukan batas samping yang dipakai untuk klasifikasi IN / OUT pada analisis video.</p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
-                    variant={courtType === 'single' ? 'default' : 'outline'}
+                    variant={courtType === 'singles' ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => setCourtType('single')}
+                    onClick={() => updateCourtType('singles')}
                     className="rounded-xl text-xs h-9"
                   >
-                    {courtType === 'single' && <Check className="size-3.5 mr-1" />}
+                    {courtType === 'singles' && <Check className="size-3.5 mr-1" />}
                     Tunggal (Single)
                   </Button>
                   <Button
                     type="button"
-                    variant={courtType === 'double' ? 'default' : 'outline'}
+                    variant={courtType === 'doubles' ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => setCourtType('double')}
+                    onClick={() => updateCourtType('doubles')}
                     className="rounded-xl text-xs h-9"
                   >
-                    {courtType === 'double' && <Check className="size-3.5 mr-1" />}
+                    {courtType === 'doubles' && <Check className="size-3.5 mr-1" />}
                     Ganda (Double)
                   </Button>
                 </div>
@@ -181,22 +123,18 @@ export default function SettingsPage() {
                   <span className="font-medium text-foreground block">Tampilkan Lintasan Bola</span>
                   <span className="text-[11px] text-muted-foreground">Garis neon jejak pantulan di layar</span>
                 </div>
-                <Button
-                  type="button"
-                  variant={showTrajectory ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setShowTrajectory(!showTrajectory)}
-                  className="rounded-xl text-xs h-8 px-3"
-                >
-                  {showTrajectory ? 'Aktif' : 'Mati'}
-                </Button>
+                <Switch
+                  checked={showTrajectory}
+                  onCheckedChange={setShowTrajectory}
+                  aria-label="Tampilkan lintasan bola"
+                />
               </div>
             </CardContent>
           </Card>
         </div>
       )}
 
-      {/* 3. SUBVIEW: TENTANG APLIKASI */}
+      {/* SUBVIEW: TENTANG APLIKASI */}
       {activeView === 'tentang' && (
         <div className="space-y-4">
           <Button
@@ -252,25 +190,7 @@ export default function SettingsPage() {
       {/* TAMPILAN UTAMA (Sesuai dist/design/pengaturan.jpeg) */}
       {activeView === 'main' && (
         <div className="space-y-2.5">
-          {/* Menu 1: Kalibrasi Kamera */}
-          <Card
-            onClick={() => setActiveView('kalibrasi')}
-            className="rounded-2xl border-border/60 shadow-xs bg-card hover:border-border transition-all cursor-pointer active:scale-[0.99]"
-          >
-            <CardContent className="p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3.5">
-                <div className="size-10 rounded-xl bg-muted/60 border border-border/60 flex items-center justify-center text-foreground shrink-0">
-                  <Camera className="size-5 stroke-[1.75]" />
-                </div>
-                <span className="text-xs font-semibold text-foreground">
-                  Kalibrasi Kamera
-                </span>
-              </div>
-              <ChevronRight className="size-4 text-muted-foreground shrink-0" />
-            </CardContent>
-          </Card>
-
-          {/* Menu 2: Parameter Deteksi */}
+          {/* Menu: Parameter Deteksi */}
           <Card
             onClick={() => setActiveView('parameter')}
             className="rounded-2xl border-border/60 shadow-xs bg-card hover:border-border transition-all cursor-pointer active:scale-[0.99]"
@@ -288,7 +208,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Menu 3: Tentang Aplikasi */}
+          {/* Menu: Tentang Aplikasi */}
           <Card
             onClick={() => setActiveView('tentang')}
             className="rounded-2xl border-border/60 shadow-xs bg-card hover:border-border transition-all cursor-pointer active:scale-[0.99]"

@@ -1,9 +1,10 @@
 import type { AxiosProgressEvent } from 'axios'
 import { apiClient } from '@/lib/api-client'
+import type { VideoGameMode } from '@/lib/detection-preferences'
+
+export type { VideoGameMode } from '@/lib/detection-preferences'
 
 export type VideoPoint = { x: number; y: number }
-export type VideoGameMode = 'singles' | 'doubles'
-
 export type VideoTrajectoryPoint = {
   frame_idx: number
   timestamp: number
