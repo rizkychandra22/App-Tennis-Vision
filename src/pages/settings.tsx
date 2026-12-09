@@ -12,6 +12,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
+import { getVideoGameMode, saveVideoGameMode, type VideoGameMode } from '@/lib/detection-preferences'
 
 type ActiveSubView = 'main' | 'kalibrasi' | 'parameter' | 'tentang'
 
@@ -19,9 +21,14 @@ export default function SettingsPage() {
   const [activeView, setActiveView] = useState<ActiveSubView>('main')
 
   // Parameter State
-  const [courtType, setCourtType] = useState<'single' | 'double'>('single')
+  const [courtType, setCourtType] = useState<VideoGameMode>(getVideoGameMode)
   const [sensitivity, setSensitivity] = useState<'normal' | 'high'>('high')
   const [showTrajectory, setShowTrajectory] = useState(true)
+
+  const updateCourtType = (mode: VideoGameMode) => {
+    setCourtType(mode)
+    saveVideoGameMode(mode)
+  }
 
   return (
     <div className="space-y-3 pt-1">
@@ -122,27 +129,28 @@ export default function SettingsPage() {
               {/* Tipe Lapangan */}
               <div className="space-y-2">
                 <label className="text-xs font-medium text-foreground">
-                  Format Lapangan Tenis
+                  Mode Lapangan untuk Video Upload
                 </label>
+                <p className="text-[11px] text-muted-foreground">Menentukan batas samping yang dipakai untuk klasifikasi IN / OUT pada analisis video.</p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
-                    variant={courtType === 'single' ? 'default' : 'outline'}
+                    variant={courtType === 'singles' ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => setCourtType('single')}
+                    onClick={() => updateCourtType('singles')}
                     className="rounded-xl text-xs h-9"
                   >
-                    {courtType === 'single' && <Check className="size-3.5 mr-1" />}
+                    {courtType === 'singles' && <Check className="size-3.5 mr-1" />}
                     Tunggal (Single)
                   </Button>
                   <Button
                     type="button"
-                    variant={courtType === 'double' ? 'default' : 'outline'}
+                    variant={courtType === 'doubles' ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => setCourtType('double')}
+                    onClick={() => updateCourtType('doubles')}
                     className="rounded-xl text-xs h-9"
                   >
-                    {courtType === 'double' && <Check className="size-3.5 mr-1" />}
+                    {courtType === 'doubles' && <Check className="size-3.5 mr-1" />}
                     Ganda (Double)
                   </Button>
                 </div>
@@ -181,15 +189,11 @@ export default function SettingsPage() {
                   <span className="font-medium text-foreground block">Tampilkan Lintasan Bola</span>
                   <span className="text-[11px] text-muted-foreground">Garis neon jejak pantulan di layar</span>
                 </div>
-                <Button
-                  type="button"
-                  variant={showTrajectory ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setShowTrajectory(!showTrajectory)}
-                  className="rounded-xl text-xs h-8 px-3"
-                >
-                  {showTrajectory ? 'Aktif' : 'Mati'}
-                </Button>
+                <Switch
+                  checked={showTrajectory}
+                  onCheckedChange={setShowTrajectory}
+                  aria-label="Tampilkan lintasan bola"
+                />
               </div>
             </CardContent>
           </Card>

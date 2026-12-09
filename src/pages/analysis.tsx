@@ -15,14 +15,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { Card, CardContent } from '@/components/ui/card'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { cn } from '@/lib/utils'
 import { getApiErrorMessage } from '@/lib/api-client'
+import { getVideoGameMode } from '@/lib/detection-preferences'
 import {
   getVideoAnalysisJob,
   getVideoAnalysisResult,
   uploadVideoForAnalysis,
-  type VideoGameMode,
   type VideoAnalysisJob,
   type VideoAnalysisResult,
 } from '@/lib/api/video-upload'
@@ -49,7 +48,6 @@ function formatEta(seconds: number | null): string | null {
 export default function AnalysisPage() {
   const [mode, setMode] = useState<AnalysisMode>('upload')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [gameMode, setGameMode] = useState<VideoGameMode>('singles')
   const [isDragging, setIsDragging] = useState(false)
   const [uploadPhase, setUploadPhase] = useState<UploadPhase>('idle')
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
@@ -312,7 +310,7 @@ export default function AnalysisPage() {
 
     try {
       const job = await uploadVideoForAnalysis(selectedFile, {
-        gameMode,
+        gameMode: getVideoGameMode(),
         signal: controller.signal,
         onUploadProgress: (progress) => setUploadProgress(progress),
       })
@@ -353,16 +351,6 @@ export default function AnalysisPage() {
 
       {mode === 'upload' && <>
         <input ref={fileInputRef} type="file" accept=".mp4,.mov,.avi,.mkv,.webm,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm" className="hidden" onChange={handleFileChange} />
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card px-4 py-3">
-          <div>
-            <p className="text-xs font-semibold">Mode lapangan</p>
-            <p className="text-[10px] text-muted-foreground">Pilih batas samping untuk IN / OUT.</p>
-          </div>
-          <NativeSelect value={gameMode} onChange={(event) => setGameMode(event.target.value as VideoGameMode)} disabled={isUploadBusy} className="w-32 shrink-0">
-            <NativeSelectOption value="singles">Tunggal</NativeSelectOption>
-            <NativeSelectOption value="doubles">Ganda</NativeSelectOption>
-          </NativeSelect>
-        </div>
         <Card onDrop={handleDrop} onDragOver={(event) => { event.preventDefault(); if (!isUploadBusy) setIsDragging(true) }} onDragLeave={() => setIsDragging(false)} className={`rounded-3xl border-border/60 shadow-xs bg-card transition-all ${isUploadBusy ? 'opacity-90' : ''} min-h-[340px] flex flex-col justify-center ${isDragging ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : ''}`}>
           <CardContent className="p-6 flex flex-col items-center justify-center text-center">
             {selectedFile ? <div className="w-full flex flex-col items-center">
