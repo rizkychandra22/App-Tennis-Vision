@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState } from "react";
 import {
   Film,
   ChevronRight,
@@ -9,94 +9,94 @@ import {
   CloudUpload,
   Radio,
   Camera,
-} from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface HistoryItem {
-  id: string
-  title: string
-  subtitle: string
-  source: 'upload' | 'live'
-  date: string
-  duration: string
-  avgSpeed: number
-  peakSpeed: number
-  inPercentage: number
-  totalBounces: number
+  id: string;
+  title: string;
+  subtitle: string;
+  source: "upload" | "live";
+  date: string;
+  duration: string;
+  avgSpeed: number;
+  peakSpeed: number;
+  inPercentage: number;
+  totalBounces: number;
 }
 
 const MOCK_HISTORY: HistoryItem[] = [
   {
-    id: '1',
-    title: 'Analisis Pertandingan 01',
-    subtitle: 'Contoh hasil analisis #1',
-    source: 'upload',
-    date: '23 Nov 2026',
-    duration: '02:45',
+    id: "1",
+    title: "Analisis Pertandingan 01",
+    subtitle: "Contoh hasil analisis #1",
+    source: "upload",
+    date: "23 Nov 2026",
+    duration: "02:45",
     avgSpeed: 142,
     peakSpeed: 188,
     inPercentage: 86,
     totalBounces: 24,
   },
   {
-    id: '2',
-    title: 'Analisis Pertandingan 02',
-    subtitle: 'Contoh hasil analisis #2',
-    source: 'upload',
-    date: '22 Nov 2026',
-    duration: '01:30',
+    id: "2",
+    title: "Analisis Pertandingan 02",
+    subtitle: "Contoh hasil analisis #2",
+    source: "upload",
+    date: "22 Nov 2026",
+    duration: "01:30",
     avgSpeed: 135,
     peakSpeed: 176,
     inPercentage: 92,
     totalBounces: 18,
   },
   {
-    id: '3',
-    title: 'Analisis Servis 03',
-    subtitle: 'Contoh hasil analisis #3',
-    source: 'upload',
-    date: '20 Nov 2026',
-    duration: '00:54',
+    id: "3",
+    title: "Analisis Servis 03",
+    subtitle: "Contoh hasil analisis #3",
+    source: "upload",
+    date: "20 Nov 2026",
+    duration: "00:54",
     avgSpeed: 165,
     peakSpeed: 195,
     inPercentage: 78,
     totalBounces: 12,
   },
   {
-    id: '4',
-    title: 'Live Stream Lapangan Utama',
-    subtitle: 'Sesi latihan servis pagi',
-    source: 'live',
-    date: '23 Nov 2026',
-    duration: '15:20',
+    id: "4",
+    title: "Live Stream Lapangan Utama",
+    subtitle: "Sesi latihan servis pagi",
+    source: "live",
+    date: "23 Nov 2026",
+    duration: "15:20",
     avgSpeed: 148,
     peakSpeed: 192,
     inPercentage: 84,
     totalBounces: 62,
   },
   {
-    id: '5',
-    title: 'Live Stream Pertandingan 01',
-    subtitle: 'RTSP Feed Lapangan B',
-    source: 'live',
-    date: '21 Nov 2026',
-    duration: '08:45',
+    id: "5",
+    title: "Live Stream Pertandingan 01",
+    subtitle: "RTSP Feed Lapangan B",
+    source: "live",
+    date: "21 Nov 2026",
+    duration: "08:45",
     avgSpeed: 138,
     peakSpeed: 180,
     inPercentage: 89,
     totalBounces: 44,
   },
-]
+];
 
 export default function HistoryPage() {
-  const [selectedItem, setSelectedItem] = useState<HistoryItem | null>(null)
-  const [category, setCategory] = useState<'upload' | 'live'>('upload')
+  const [selectedItem, setSelectedItem] = useState<HistoryItem | null>(null);
+  const [category, setCategory] = useState<"upload" | "live">("upload");
 
-  const uploadHistory = MOCK_HISTORY.filter((item) => item.source === 'upload')
-  const liveHistory = MOCK_HISTORY.filter((item) => item.source === 'live')
+  const uploadHistory = MOCK_HISTORY.filter((item) => item.source === "upload");
+  const liveHistory = MOCK_HISTORY.filter((item) => item.source === "live");
 
   const renderHistoryList = (items: HistoryItem[]) => {
     if (items.length === 0) {
@@ -104,7 +104,7 @@ export default function HistoryPage() {
         <Card className="rounded-2xl border-border/60 shadow-xs bg-card p-6 text-center text-muted-foreground text-xs">
           Belum ada riwayat analisis pada kategori ini.
         </Card>
-      )
+      );
     }
 
     return (
@@ -118,7 +118,7 @@ export default function HistoryPage() {
             <CardContent className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3.5">
                 <div className="size-10 rounded-xl bg-muted/60 border border-border/60 flex items-center justify-center text-foreground shrink-0">
-                  {item.source === 'live' ? (
+                  {item.source === "live" ? (
                     <Camera className="size-5 stroke-[1.75] text-emerald-600" />
                   ) : (
                     <Film className="size-5 stroke-[1.75]" />
@@ -126,12 +126,8 @@ export default function HistoryPage() {
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-bold text-foreground">
-                    {item.title}
-                  </h3>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    {item.subtitle}
-                  </p>
+                  <h3 className="text-xs font-bold text-foreground">{item.title}</h3>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{item.subtitle}</p>
                 </div>
               </div>
 
@@ -140,8 +136,8 @@ export default function HistoryPage() {
           </Card>
         ))}
       </div>
-    )
-  }
+    );
+  };
 
   return (
     <div className="space-y-4 pt-1">
@@ -169,25 +165,21 @@ export default function HistoryPage() {
                     <Badge
                       variant="outline"
                       className={`font-mono text-[10px] ${
-                        selectedItem.source === 'live'
-                          ? 'border-emerald-500/40 text-emerald-600'
-                          : 'border-border text-muted-foreground'
+                        selectedItem.source === "live"
+                          ? "border-emerald-500/40 text-emerald-600"
+                          : "border-border text-muted-foreground"
                       }`}
                     >
-                      {selectedItem.source === 'live' ? '● Live Stream' : 'Video Upload'}
+                      {selectedItem.source === "live" ? "● Live Stream" : "Video Upload"}
                     </Badge>
                   </div>
 
-                  <h2 className="text-base font-bold text-foreground">
-                    {selectedItem.title}
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    {selectedItem.subtitle}
-                  </p>
+                  <h2 className="text-base font-bold text-foreground">{selectedItem.title}</h2>
+                  <p className="text-xs text-muted-foreground">{selectedItem.subtitle}</p>
                 </div>
 
                 <div className="size-11 rounded-2xl bg-muted/60 border border-border/60 flex items-center justify-center text-foreground shrink-0">
-                  {selectedItem.source === 'live' ? (
+                  {selectedItem.source === "live" ? (
                     <Radio className="size-5 text-emerald-600" />
                   ) : (
                     <Film className="size-5" />
@@ -203,7 +195,8 @@ export default function HistoryPage() {
                     <span className="text-[10px] font-medium">Kecepatan Max</span>
                   </div>
                   <div className="text-lg font-bold font-mono text-foreground">
-                    {selectedItem.peakSpeed} <span className="text-xs font-normal text-muted-foreground">km/j</span>
+                    {selectedItem.peakSpeed}{" "}
+                    <span className="text-xs font-normal text-muted-foreground">km/j</span>
                   </div>
                 </div>
 
@@ -220,7 +213,9 @@ export default function HistoryPage() {
 
               <div className="rounded-2xl bg-muted/30 border border-border/40 p-3 text-xs flex justify-between items-center text-muted-foreground">
                 <span>Total Pantulan Terdeteksi</span>
-                <span className="font-bold text-foreground font-mono">{selectedItem.totalBounces} Titik</span>
+                <span className="font-bold text-foreground font-mono">
+                  {selectedItem.totalBounces} Titik
+                </span>
               </div>
 
               <Button
@@ -240,12 +235,12 @@ export default function HistoryPage() {
           <div className="grid grid-cols-2 p-1 bg-muted/60 border border-border/60 rounded-2xl">
             <button
               type="button"
-              onClick={() => setCategory('upload')}
+              onClick={() => setCategory("upload")}
               className={cn(
-                'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all duration-200 select-none',
-                category === 'upload'
-                  ? 'bg-card text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
+                "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all duration-200 select-none",
+                category === "upload"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               <CloudUpload className="size-4" />
@@ -254,12 +249,12 @@ export default function HistoryPage() {
 
             <button
               type="button"
-              onClick={() => setCategory('live')}
+              onClick={() => setCategory("live")}
               className={cn(
-                'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all duration-200 select-none',
-                category === 'live'
-                  ? 'bg-card text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
+                "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all duration-200 select-none",
+                category === "live"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Radio className="size-4 text-emerald-500" />
@@ -268,9 +263,11 @@ export default function HistoryPage() {
           </div>
 
           {/* List items sesuai kategori yang dipilih */}
-          {category === 'upload' ? renderHistoryList(uploadHistory) : renderHistoryList(liveHistory)}
+          {category === "upload"
+            ? renderHistoryList(uploadHistory)
+            : renderHistoryList(liveHistory)}
         </div>
       )}
     </div>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-import React from 'react'
+import React from "react";
 
-export const TennisBall: React.FC<{ className?: string }> = ({ className = 'size-5' }) => (
+export const TennisBall: React.FC<{ className?: string }> = ({ className = "size-5" }) => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -17,6 +17,6 @@ export const TennisBall: React.FC<{ className?: string }> = ({ className = 'size
     {/* Garis lengkung jahitan bola tenis sisi kanan */}
     <path d="M18.7 4.2a9.5 9.5 0 0 0 0 15.6" />
   </svg>
-)
+);
 
-export default TennisBall
+export default TennisBall;

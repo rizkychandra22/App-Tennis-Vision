@@ -1,11 +1,11 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AppLayout } from '@/layouts/app'
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AppLayout } from "@/layouts/app";
 
-const HomePage = lazy(() => import('@/pages/home'))
-const AnalysisPage = lazy(() => import('@/pages/analysis'))
-const HistoryPage = lazy(() => import('@/pages/history'))
-const SettingsPage = lazy(() => import('@/pages/settings'))
+const HomePage = lazy(() => import("@/pages/home"));
+const AnalysisPage = lazy(() => import("@/pages/analysis"));
+const HistoryPage = lazy(() => import("@/pages/history"));
+const SettingsPage = lazy(() => import("@/pages/settings"));
 
 function App() {
   return (
@@ -22,7 +22,7 @@ function App() {
         </Routes>
       </Suspense>
     </BrowserRouter>
-  )
+  );
 }
 
-export default App
+export default App;

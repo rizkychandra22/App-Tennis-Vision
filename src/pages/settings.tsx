@@ -1,44 +1,41 @@
-import { useState } from 'react'
+import { useState } from "react";
+import { Sliders, Info, ChevronRight, ArrowLeft, Check, Sparkles } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import {
-  Sliders,
-  Info,
-  ChevronRight,
-  ArrowLeft,
-  Check,
-  Sparkles,
-} from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { Switch } from '@/components/ui/switch'
-import { getVideoGameMode, saveVideoGameMode, type VideoGameMode } from '@/lib/detection-preferences'
+  getVideoGameMode,
+  saveVideoGameMode,
+  type VideoGameMode,
+} from "@/lib/detection-preferences";
 
-type ActiveSubView = 'main' | 'parameter' | 'tentang'
+type ActiveSubView = "main" | "parameter" | "tentang";
 
 export default function SettingsPage() {
-  const [activeView, setActiveView] = useState<ActiveSubView>('main')
+  const [activeView, setActiveView] = useState<ActiveSubView>("main");
 
   // Parameter State
-  const [courtType, setCourtType] = useState<VideoGameMode>(getVideoGameMode)
-  const [sensitivity, setSensitivity] = useState<'normal' | 'high'>('high')
-  const [showTrajectory, setShowTrajectory] = useState(true)
+  const [courtType, setCourtType] = useState<VideoGameMode>(getVideoGameMode);
+  const [sensitivity, setSensitivity] = useState<"normal" | "high">("high");
+  const [showTrajectory, setShowTrajectory] = useState(true);
 
   const updateCourtType = (mode: VideoGameMode) => {
-    setCourtType(mode)
-    saveVideoGameMode(mode)
-  }
+    setCourtType(mode);
+    saveVideoGameMode(mode);
+  };
 
   return (
     <div className="space-y-3 pt-1">
       {/* SUBVIEW: PARAMETER DETEKSI */}
-      {activeView === 'parameter' && (
+      {activeView === "parameter" && (
         <div className="space-y-4">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setActiveView('main')}
+            onClick={() => setActiveView("main")}
             className="text-xs -ml-2 text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-3.5 mr-1" /> Kembali ke Pengaturan
@@ -51,9 +48,7 @@ export default function SettingsPage() {
                   <Sliders className="size-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-foreground">
-                    Parameter Deteksi
-                  </h2>
+                  <h2 className="text-base font-bold text-foreground">Parameter Deteksi</h2>
                   <p className="text-xs text-muted-foreground">
                     Pengaturan model pelacakan bola & garis
                   </p>
@@ -65,26 +60,29 @@ export default function SettingsPage() {
                 <label className="text-xs font-medium text-foreground">
                   Mode Lapangan untuk Video Upload
                 </label>
-                <p className="text-[11px] text-muted-foreground">Menentukan batas samping yang dipakai untuk klasifikasi IN / OUT pada analisis video.</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Menentukan batas samping yang dipakai untuk klasifikasi IN / OUT pada analisis
+                  video.
+                </p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
-                    variant={courtType === 'singles' ? 'default' : 'outline'}
+                    variant={courtType === "singles" ? "default" : "outline"}
                     size="sm"
-                    onClick={() => updateCourtType('singles')}
+                    onClick={() => updateCourtType("singles")}
                     className="rounded-xl text-xs h-9"
                   >
-                    {courtType === 'singles' && <Check className="size-3.5 mr-1" />}
+                    {courtType === "singles" && <Check className="size-3.5 mr-1" />}
                     Tunggal (Single)
                   </Button>
                   <Button
                     type="button"
-                    variant={courtType === 'doubles' ? 'default' : 'outline'}
+                    variant={courtType === "doubles" ? "default" : "outline"}
                     size="sm"
-                    onClick={() => updateCourtType('doubles')}
+                    onClick={() => updateCourtType("doubles")}
                     className="rounded-xl text-xs h-9"
                   >
-                    {courtType === 'doubles' && <Check className="size-3.5 mr-1" />}
+                    {courtType === "doubles" && <Check className="size-3.5 mr-1" />}
                     Ganda (Double)
                   </Button>
                 </div>
@@ -98,18 +96,18 @@ export default function SettingsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
-                    variant={sensitivity === 'normal' ? 'default' : 'outline'}
+                    variant={sensitivity === "normal" ? "default" : "outline"}
                     size="sm"
-                    onClick={() => setSensitivity('normal')}
+                    onClick={() => setSensitivity("normal")}
                     className="rounded-xl text-xs h-9"
                   >
                     Standar (30 FPS)
                   </Button>
                   <Button
                     type="button"
-                    variant={sensitivity === 'high' ? 'default' : 'outline'}
+                    variant={sensitivity === "high" ? "default" : "outline"}
                     size="sm"
-                    onClick={() => setSensitivity('high')}
+                    onClick={() => setSensitivity("high")}
                     className="rounded-xl text-xs h-9"
                   >
                     Tinggi (60 FPS+)
@@ -121,7 +119,9 @@ export default function SettingsPage() {
               <div className="rounded-2xl bg-muted/40 border border-border/50 p-3.5 flex items-center justify-between text-xs">
                 <div>
                   <span className="font-medium text-foreground block">Tampilkan Lintasan Bola</span>
-                  <span className="text-[11px] text-muted-foreground">Garis neon jejak pantulan di layar</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    Garis neon jejak pantulan di layar
+                  </span>
                 </div>
                 <Switch
                   checked={showTrajectory}
@@ -135,13 +135,13 @@ export default function SettingsPage() {
       )}
 
       {/* SUBVIEW: TENTANG APLIKASI */}
-      {activeView === 'tentang' && (
+      {activeView === "tentang" && (
         <div className="space-y-4">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setActiveView('main')}
+            onClick={() => setActiveView("main")}
             className="text-xs -ml-2 text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-3.5 mr-1" /> Kembali ke Pengaturan
@@ -154,16 +154,15 @@ export default function SettingsPage() {
               </div>
 
               <div>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">
-                  Tennis Vision
-                </h2>
+                <h2 className="text-xl font-bold tracking-tight text-foreground">Tennis Vision</h2>
                 <Badge variant="secondary" className="mt-1 font-mono text-[10px]">
                   Versi 1.0.0 (Mobile)
                 </Badge>
               </div>
 
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Sistem analisis tenis mutakhir untuk estimasi kecepatan bola, deteksi pantulan garis In/Out presisi tinggi, dan live report pertandingan.
+                Sistem analisis tenis mutakhir untuk estimasi kecepatan bola, deteksi pantulan garis
+                In/Out presisi tinggi, dan live report pertandingan.
               </p>
 
               <div className="rounded-2xl bg-muted/40 border border-border/50 p-3.5 text-xs text-muted-foreground space-y-2 text-left">
@@ -188,11 +187,11 @@ export default function SettingsPage() {
       )}
 
       {/* TAMPILAN UTAMA (Sesuai dist/design/pengaturan.jpeg) */}
-      {activeView === 'main' && (
+      {activeView === "main" && (
         <div className="space-y-2.5">
           {/* Menu: Parameter Deteksi */}
           <Card
-            onClick={() => setActiveView('parameter')}
+            onClick={() => setActiveView("parameter")}
             className="rounded-2xl border-border/60 shadow-xs bg-card hover:border-border transition-all cursor-pointer active:scale-[0.99]"
           >
             <CardContent className="p-4 flex items-center justify-between">
@@ -200,9 +199,7 @@ export default function SettingsPage() {
                 <div className="size-10 rounded-xl bg-muted/60 border border-border/60 flex items-center justify-center text-foreground shrink-0">
                   <Sliders className="size-5 stroke-[1.75]" />
                 </div>
-                <span className="text-xs font-semibold text-foreground">
-                  Parameter Deteksi
-                </span>
+                <span className="text-xs font-semibold text-foreground">Parameter Deteksi</span>
               </div>
               <ChevronRight className="size-4 text-muted-foreground shrink-0" />
             </CardContent>
@@ -210,7 +207,7 @@ export default function SettingsPage() {
 
           {/* Menu: Tentang Aplikasi */}
           <Card
-            onClick={() => setActiveView('tentang')}
+            onClick={() => setActiveView("tentang")}
             className="rounded-2xl border-border/60 shadow-xs bg-card hover:border-border transition-all cursor-pointer active:scale-[0.99]"
           >
             <CardContent className="p-4 flex items-center justify-between">
@@ -218,9 +215,7 @@ export default function SettingsPage() {
                 <div className="size-10 rounded-xl bg-muted/60 border border-border/60 flex items-center justify-center text-foreground shrink-0">
                   <Info className="size-5 stroke-[1.75]" />
                 </div>
-                <span className="text-xs font-semibold text-foreground">
-                  Tentang Aplikasi
-                </span>
+                <span className="text-xs font-semibold text-foreground">Tentang Aplikasi</span>
               </div>
               <ChevronRight className="size-4 text-muted-foreground shrink-0" />
             </CardContent>
@@ -228,5 +223,5 @@ export default function SettingsPage() {
         </div>
       )}
     </div>
-  )
+  );
 }

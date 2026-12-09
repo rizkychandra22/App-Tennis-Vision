@@ -1,75 +1,69 @@
-import React, { useState, useEffect } from 'react'
-import { NavLink, useLocation, Outlet } from 'react-router-dom'
-import {
-  Home,
-  Scan,
-  History,
-  Settings,
-  Info,
-} from 'lucide-react'
-import { TennisBall } from '@/components/icons/tennis-ball'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { cn } from '@/lib/utils'
+import React, { useState, useEffect } from "react";
+import { NavLink, useLocation, Outlet } from "react-router-dom";
+import { Home, Scan, History, Settings, Info } from "lucide-react";
+import { TennisBall } from "@/components/icons/tennis-ball";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 interface NavItem {
-  path: string
-  label: string
-  icon: React.ComponentType<{ className?: string }>
+  path: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
 const NAV_ITEMS: NavItem[] = [
   {
-    path: '/',
-    label: 'Home',
+    path: "/",
+    label: "Home",
     icon: Home,
   },
   {
-    path: '/analysis',
-    label: 'Analysis',
+    path: "/analysis",
+    label: "Analysis",
     icon: Scan,
   },
   {
-    path: '/history',
-    label: 'History',
+    path: "/history",
+    label: "History",
     icon: History,
   },
   {
-    path: '/settings',
-    label: 'Settings',
+    path: "/settings",
+    label: "Settings",
     icon: Settings,
   },
-]
+];
 
 export const AppLayout: React.FC = () => {
-  const location = useLocation()
+  const location = useLocation();
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth > 640
+    if (typeof window !== "undefined") {
+      return window.innerWidth > 640;
     }
-    return false
-  })
+    return false;
+  });
 
   useEffect(() => {
     const handleResize = () => {
-      setIsDesktop(window.innerWidth > 640)
-    }
+      setIsDesktop(window.innerWidth > 640);
+    };
 
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // Resolve current title dynamically based on active path
   const currentNav = NAV_ITEMS.find((item) => {
-    if (item.path === '/') {
-      return location.pathname === '/'
+    if (item.path === "/") {
+      return location.pathname === "/";
     }
-    return location.pathname.startsWith(item.path)
-  })
+    return location.pathname.startsWith(item.path);
+  });
 
-  const currentTitle = currentNav?.label || 'Tennis Vision'
+  const currentTitle = currentNav?.label || "Tennis Vision";
 
   // Desktop Mode: Tampilan pemberitahuan elegan menggunakan komponen shadcn/ui
   if (isDesktop) {
@@ -81,7 +75,10 @@ export const AppLayout: React.FC = () => {
             <div className="size-16 rounded-2xl bg-background border border-border shadow-sm flex items-center justify-center text-primary mb-3">
               <TennisBall className="size-8 stroke-[1.75]" />
             </div>
-            <Badge variant="outline" className="font-mono text-[11px] tracking-wider uppercase px-2.5 py-0.5">
+            <Badge
+              variant="outline"
+              className="font-mono text-[11px] tracking-wider uppercase px-2.5 py-0.5"
+            >
               Line Ball Tennis Court
             </Badge>
           </div>
@@ -91,7 +88,8 @@ export const AppLayout: React.FC = () => {
               Khusus Perangkat Mobile
             </CardTitle>
             <CardDescription className="text-xs mt-1.5 leading-relaxed text-muted-foreground">
-              Aplikasi ini dirancang khusus untuk kenyamanan interaksi pada layar perangkat mobile / smartphone.
+              Aplikasi ini dirancang khusus untuk kenyamanan interaksi pada layar perangkat mobile /
+              smartphone.
             </CardDescription>
           </CardHeader>
 
@@ -101,7 +99,7 @@ export const AppLayout: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Resolusi Layar Saat Ini</span>
                 <Badge variant="secondary" className="font-mono font-medium">
-                  {typeof window !== 'undefined' ? `${window.innerWidth}px` : 'Desktop'}
+                  {typeof window !== "undefined" ? `${window.innerWidth}px` : "Desktop"}
                 </Badge>
               </div>
 
@@ -125,13 +123,17 @@ export const AppLayout: React.FC = () => {
                 <span className="font-semibold text-foreground block mb-0.5">
                   Tips Akses di Desktop:
                 </span>
-                Tekan <kbd className="px-1 py-0.5 bg-background border border-border rounded text-[10px] font-mono">F12</kbd> pada browser Anda untuk beralih ke layar ponsel.
+                Tekan{" "}
+                <kbd className="px-1 py-0.5 bg-background border border-border rounded text-[10px] font-mono">
+                  F12
+                </kbd>{" "}
+                pada browser Anda untuk beralih ke layar ponsel.
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
-    )
+    );
   }
 
   // Mobile Mode: Layout utama aplikasi
@@ -171,34 +173,32 @@ export const AppLayout: React.FC = () => {
       <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-card/95 backdrop-blur-md border-t border-border px-4 py-2 z-30">
         <div className="grid grid-cols-4 items-center gap-1">
           {NAV_ITEMS.map((item) => {
-            const Icon = item.icon
+            const Icon = item.icon;
             const isActive =
-              item.path === '/'
-                ? location.pathname === '/'
-                : location.pathname.startsWith(item.path)
+              item.path === "/"
+                ? location.pathname === "/"
+                : location.pathname.startsWith(item.path);
 
             return (
               <NavLink
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  'flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all duration-200 select-none',
+                  "flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all duration-200 select-none",
                   isActive
-                    ? 'bg-muted text-foreground font-semibold shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                    ? "bg-muted text-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 )}
               >
-                <Icon className={cn('size-5 transition-transform', isActive && 'scale-105')} />
-                <span className="text-[11px] mt-1 tracking-tight">
-                  {item.label}
-                </span>
+                <Icon className={cn("size-5 transition-transform", isActive && "scale-105")} />
+                <span className="text-[11px] mt-1 tracking-tight">{item.label}</span>
               </NavLink>
-            )
+            );
           })}
         </div>
       </nav>
     </div>
-  )
-}
+  );
+};
 
-export default AppLayout
+export default AppLayout;

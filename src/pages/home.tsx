@@ -1,34 +1,34 @@
-import { Camera, Film, Zap, Target } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { Camera, Film, Zap, Target } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface MetricCardProps {
-  icon: React.ComponentType<{ className?: string }>
-  value: string
-  label: string
+  icon: React.ComponentType<{ className?: string }>;
+  value: string;
+  label: string;
 }
 
 const METRIC_CARDS: MetricCardProps[] = [
   {
     icon: Camera,
-    value: '2',
-    label: 'Kamera Live',
+    value: "2",
+    label: "Kamera Live",
   },
   {
     icon: Film,
-    value: '12',
-    label: 'Video Analisis',
+    value: "12",
+    label: "Video Analisis",
   },
   {
     icon: Zap,
-    value: '120',
-    label: 'Maks Kecepatan Bola',
+    value: "120",
+    label: "Maks Kecepatan Bola",
   },
   {
     icon: Target,
-    value: '12',
-    label: 'Bola In/Out',
+    value: "12",
+    label: "Bola In/Out",
   },
-]
+];
 
 export default function HomePage() {
   return (
@@ -36,7 +36,7 @@ export default function HomePage() {
       {/* 4 Kolom Kartu Metrik (2x2 Grid) */}
       <div className="grid grid-cols-2 gap-3.5">
         {METRIC_CARDS.map((card, index) => {
-          const Icon = card.icon
+          const Icon = card.icon;
 
           return (
             <Card key={index} className="rounded-2xl border-border/60 shadow-xs bg-card">
@@ -47,12 +47,10 @@ export default function HomePage() {
                 <div className="text-2xl font-bold tracking-tight text-foreground">
                   {card.value}
                 </div>
-                <div className="text-xs text-muted-foreground mt-1 font-medium">
-                  {card.label}
-                </div>
+                <div className="text-xs text-muted-foreground mt-1 font-medium">{card.label}</div>
               </CardContent>
             </Card>
-          )
+          );
         })}
       </div>
 
@@ -80,5 +78,5 @@ export default function HomePage() {
         </CardContent>
       </Card> */}
     </div>
-  )
+  );
 }
