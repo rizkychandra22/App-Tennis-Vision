@@ -2,12 +2,20 @@
   "name": "app-tennis-vision",
   "private": true,
   "version": "0.0.0",
+  "packageManager": "npm@12.2.1",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
+    "dev": "turbo run dev:task",
+    "dev:task": "vite",
+    "build": "turbo run build:task",
+    "build:task": "vite build",
+    "typecheck": "turbo run typecheck:task",
+    "typecheck:task": "tsc -b",
+    "lint": "turbo run lint:task",
+    "lint:task": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0",
+    "preview": "turbo run preview:task",
+    "preview:task": "vite preview"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -49,6 +57,8 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
+    "prettier": "^3.9.6",
+    "turbo": "^2.11.10",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
     "vite": "^8.3.6"
