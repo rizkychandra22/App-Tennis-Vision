@@ -184,6 +184,7 @@ export async function uploadVideoForAnalysis(
 export async function getVideoAnalysisJob(jobId: string): Promise<VideoAnalysisJob> {
   const response = await apiClient.get<VideoAnalysisJob>(
     `${ANALYSIS_ENDPOINT}/jobs/${encodeURIComponent(jobId)}`,
+    { timeout: 30_000, 'axios-retry': { retries: 0 } },
   )
   return response.data
 }
@@ -200,6 +201,7 @@ export async function listVideoAnalysisJobs(limit = 50): Promise<VideoAnalysisJo
 export async function getVideoAnalysisResult(videoId: string): Promise<VideoAnalysisResult> {
   const response = await apiClient.get<VideoAnalysisResult>(
     `${ANALYSIS_ENDPOINT}/result/${encodeURIComponent(videoId)}`,
+    { timeout: 30_000, 'axios-retry': { retries: 0 } },
   )
   return response.data
 }

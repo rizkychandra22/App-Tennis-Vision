@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { isAxiosError } from 'axios'
 import {
   ArrowRight,
   Camera,
@@ -35,7 +36,7 @@ import {
 
 type AnalysisMode = 'upload' | 'live'
 type LiveStatus = 'idle' | 'requesting' | 'connecting' | 'connected' | 'error'
-type UploadPhase = 'idle' | 'uploading' | 'queued' | 'processing' | 'loading-result' | 'done' | 'failed'
+type UploadPhase = 'idle' | 'uploading' | 'queued' | 'processing' | 'loading-result' | 'done' | 'failed' | 'status-unavailable'
 
 function formatEta(seconds: number | null): string | null {
   if (seconds === null || !Number.isFinite(seconds)) return null
@@ -55,6 +56,7 @@ export default function AnalysisPage() {
   const [videoJob, setVideoJob] = useState<VideoAnalysisJob | null>(null)
   const [videoResult, setVideoResult] = useState<VideoAnalysisResult | null>(null)
   const [uploadError, setUploadError] = useState('')
+  const [pollMessage, setPollMessage] = useState('')
   const [liveStatus, setLiveStatus] = useState<LiveStatus>('idle')
   const [liveError, setLiveError] = useState('')
   const [sessionId, setSessionId] = useState('')
@@ -203,6 +205,7 @@ export default function AnalysisPage() {
   }
 
   const clearVideoAnalysis = () => {
+    setPollMessage('')
     uploadRunRef.current += 1
     if (jobPollTimerRef.current !== null) window.clearTimeout(jobPollTimerRef.current)
     jobPollTimerRef.current = null
@@ -233,6 +236,7 @@ export default function AnalysisPage() {
   }
 
   const pollVideoJob = (jobId: string, runId: number) => {
+    let failedChecks = 0
     const checkStatus = async () => {
       if (runId !== uploadRunRef.current) return
       try {
@@ -241,6 +245,7 @@ export default function AnalysisPage() {
         setVideoJob(job)
 
         if (job.status === 'failed') {
+          setPollMessage('')
           setUploadPhase('failed')
           setUploadError(job.error || 'Analisis video gagal diproses oleh backend.')
           return
@@ -251,16 +256,28 @@ export default function AnalysisPage() {
           const result = await getVideoAnalysisResult(job.job_id)
           if (runId !== uploadRunRef.current) return
           setVideoResult(result)
+          setPollMessage('')
           setUploadPhase('done')
           return
         }
 
+        failedChecks = 0
+        setPollMessage('')
         setUploadPhase(job.status === 'queued' ? 'queued' : 'processing')
         jobPollTimerRef.current = window.setTimeout(() => void checkStatus(), 2000)
       } catch (error) {
         if (runId !== uploadRunRef.current) return
-        setUploadPhase('failed')
-        setUploadError(getApiErrorMessage(error, 'Status analisis tidak dapat diambil.'))
+        const status = isAxiosError(error) ? error.response?.status : undefined
+        const canRetry = isAxiosError(error) && error.code !== 'ERR_CANCELED'
+          && (status === undefined || status === 408 || status === 429 || status >= 500)
+        failedChecks += 1
+        if (canRetry && failedChecks <= 3) {
+          setPollMessage('Respons server terlambat atau koneksi terganggu. Mengecek kembali analisis yang sama…')
+          jobPollTimerRef.current = window.setTimeout(() => void checkStatus(), 5000)
+          return
+        }
+        setUploadPhase('status-unavailable')
+        setPollMessage(`${getApiErrorMessage(error, 'Status analisis belum dapat diambil.')} Pilih Cek status untuk memeriksa analisis yang sama.`)
       }
     }
 
@@ -271,10 +288,11 @@ export default function AnalysisPage() {
     event.stopPropagation()
     if (!selectedFile || isUploadBusy) return
 
-    if (uploadPhase === 'failed' && videoJob && videoJob.status !== 'failed') {
+    if ((uploadPhase === 'failed' || uploadPhase === 'status-unavailable') && videoJob && videoJob.status !== 'failed') {
       uploadRunRef.current += 1
       const runId = uploadRunRef.current
       setUploadError('')
+      setPollMessage('')
       setUploadPhase(videoJob.status === 'queued' ? 'queued' : videoJob.status === 'done' ? 'loading-result' : 'processing')
       pollVideoJob(videoJob.job_id, runId)
       return
@@ -290,6 +308,7 @@ export default function AnalysisPage() {
     setVideoJob(null)
     setVideoResult(null)
     setUploadError('')
+    setPollMessage('')
 
     try {
       const job = await uploadVideoForAnalysis(selectedFile, {
@@ -353,7 +372,7 @@ export default function AnalysisPage() {
               <p className="text-xs text-muted-foreground mb-5">{isUploadBusy ? 'Video sedang diproses.' : 'Siap untuk dianalisis oleh sistem.'}</p>
               <div className="grid grid-cols-2 gap-2 w-full max-w-[240px]">
                 <Button type="button" size="sm" variant="outline" onClick={removeSelectedFile} disabled={isUploadBusy} className="rounded-full text-xs h-10 px-3"><X className="size-3.5" /> Ganti</Button>
-                <Button type="button" size="sm" onClick={startVideoAnalysis} disabled={isUploadBusy} aria-busy={isUploadBusy} className="rounded-full text-xs h-10 px-3"><span>{uploadPhase === 'done' ? 'Analisis ulang' : uploadPhase === 'failed' ? 'Coba lagi' : isUploadBusy ? 'Memproses…' : 'Proses'}</span>{isUploadBusy ? <Spinner className="size-3.5" aria-label="Sedang memproses" /> : <ArrowRight className="size-3.5" />}</Button>
+                <Button type="button" size="sm" onClick={startVideoAnalysis} disabled={isUploadBusy} aria-busy={isUploadBusy} className="rounded-full text-xs h-10 px-3"><span>{uploadPhase === 'done' ? 'Analisis ulang' : uploadPhase === 'status-unavailable' ? 'Cek status' : uploadPhase === 'failed' ? 'Coba lagi' : isUploadBusy ? 'Memproses…' : 'Proses'}</span>{isUploadBusy ? <Spinner className="size-3.5" aria-label="Sedang memproses" /> : <ArrowRight className="size-3.5" />}</Button>
               </div>
             </div> : <div className="flex flex-col items-center">
               <div className="size-14 rounded-2xl bg-muted/60 border border-border/60 flex items-center justify-center mb-4"><CloudUpload className="size-8" /></div>
@@ -366,7 +385,7 @@ export default function AnalysisPage() {
         {uploadPhase !== 'idle' && <Card className="rounded-2xl border-border/60 shadow-xs bg-card">
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-semibold">{uploadPhase === 'uploading' ? 'Mengunggah video' : uploadPhase === 'queued' ? 'Menunggu antrean' : uploadPhase === 'processing' ? 'Menganalisis video' : uploadPhase === 'loading-result' ? 'Memuat hasil analisis' : uploadPhase === 'done' ? 'Analisis selesai' : 'Analisis gagal'}</p>
+              <p className="text-xs font-semibold">{uploadPhase === 'uploading' ? 'Mengunggah video' : uploadPhase === 'queued' ? 'Menunggu antrean' : uploadPhase === 'processing' ? 'Menganalisis video' : uploadPhase === 'loading-result' ? 'Memuat hasil analisis' : uploadPhase === 'done' ? 'Analisis selesai' : uploadPhase === 'status-unavailable' ? 'Status analisis belum tersedia' : 'Analisis gagal'}</p>
               {(uploadPhase === 'done' || uploadPhase === 'failed') && <Badge variant={uploadPhase === 'done' ? 'secondary' : 'destructive'}>{uploadPhase === 'done' ? 'Selesai' : 'Gagal'}</Badge>}
             </div>
 
@@ -383,6 +402,7 @@ export default function AnalysisPage() {
               </div>
             </>}
 
+            {pollMessage && <p role="status" className="text-xs text-muted-foreground">{pollMessage}</p>}
             {uploadError && <p role="alert" className="text-xs text-destructive">{uploadError}</p>}
           </CardContent>
         </Card>}
