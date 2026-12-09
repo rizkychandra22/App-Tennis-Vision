@@ -118,6 +118,16 @@
 }
 
 @layer base {
+  html,
+  body,
+  .scrollbar-hidden {
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+  }
   * {
     @apply border-border outline-ring/50;
     }

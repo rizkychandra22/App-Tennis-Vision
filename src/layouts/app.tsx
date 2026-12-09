@@ -163,7 +163,7 @@ export const AppLayout: React.FC = () => {
       </header>
 
       {/* Main Content Area (Outlet for child routes) */}
-      <main className="flex-1 px-5 pb-28 pt-1 overflow-y-auto">
+      <main className="scrollbar-hidden flex-1 px-5 pb-28 pt-1 overflow-y-auto">
         <Outlet />
       </main>
 

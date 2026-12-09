@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  Activity,
   ArrowRight,
   Camera,
   CloudUpload,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { Card, CardContent } from '@/components/ui/card'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { cn } from '@/lib/utils'
@@ -351,9 +351,9 @@ export default function AnalysisPage() {
               <Badge variant="secondary" className="mb-2 text-[10px] font-mono">{(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • {selectedFile.type.split('/')[1]?.toUpperCase() || 'VIDEO'}</Badge>
               <h2 className="text-base font-bold mb-1 max-w-[220px] truncate">{selectedFile.name}</h2>
               <p className="text-xs text-muted-foreground mb-5">{isUploadBusy ? 'Video sedang diproses.' : 'Siap untuk dianalisis oleh sistem.'}</p>
-              <div className="flex items-center gap-2 w-full max-w-[240px]">
-                <Button type="button" size="sm" variant="outline" onClick={removeSelectedFile} disabled={isUploadBusy} className="rounded-full text-xs h-10 px-3"><X className="size-3.5 mr-1" /> Ganti</Button>
-                <Button type="button" size="sm" onClick={startVideoAnalysis} disabled={isUploadBusy} className="rounded-full flex-1 text-xs h-10"><span>{uploadPhase === 'done' ? 'Analisis ulang' : uploadPhase === 'failed' ? 'Coba lagi' : isUploadBusy ? 'Memproses…' : 'Proses'}</span>{isUploadBusy ? <Activity className="size-3.5 ml-1 animate-pulse" /> : <ArrowRight className="size-3.5 ml-1" />}</Button>
+              <div className="grid grid-cols-2 gap-2 w-full max-w-[240px]">
+                <Button type="button" size="sm" variant="outline" onClick={removeSelectedFile} disabled={isUploadBusy} className="rounded-full text-xs h-10 px-3"><X className="size-3.5" /> Ganti</Button>
+                <Button type="button" size="sm" onClick={startVideoAnalysis} disabled={isUploadBusy} aria-busy={isUploadBusy} className="rounded-full text-xs h-10 px-3"><span>{uploadPhase === 'done' ? 'Analisis ulang' : uploadPhase === 'failed' ? 'Coba lagi' : isUploadBusy ? 'Memproses…' : 'Proses'}</span>{isUploadBusy ? <Spinner className="size-3.5" aria-label="Sedang memproses" /> : <ArrowRight className="size-3.5" />}</Button>
               </div>
             </div> : <div className="flex flex-col items-center">
               <div className="size-14 rounded-2xl bg-muted/60 border border-border/60 flex items-center justify-center mb-4"><CloudUpload className="size-8" /></div>
@@ -404,7 +404,7 @@ export default function AnalysisPage() {
               <div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] text-muted-foreground">IN</p><p className="text-sm font-semibold">{videoResult.summary.in_percentage == null ? 'Tidak diketahui' : `${videoResult.summary.in_percentage.toFixed(1)}%`}</p></div>
             </div>
             {videoResult.pipeline?.speed_method === 'avg_hit_to_bounce' && <p className="text-[10px] text-muted-foreground">Kecepatan adalah rata-rata dari pukulan sampai pantulan, bukan kecepatan bola saat lepas raket.</p>}
-            {videoResult.bounces.length > 0 && <div className="space-y-1.5"><p className="text-xs font-semibold">Pantulan terdeteksi</p><div className="max-h-48 overflow-y-auto divide-y divide-border/60">{videoResult.bounces.map((bounce) => {
+            {videoResult.bounces.length > 0 && <div className="space-y-1.5"><p className="text-xs font-semibold">Pantulan terdeteksi</p><div className="scrollbar-hidden max-h-48 overflow-y-auto divide-y divide-border/60">{videoResult.bounces.map((bounce) => {
               const callLabel = bounce.is_in === true ? 'IN' : bounce.is_in === false ? 'OUT' : 'Tidak diketahui'
               const callClass = bounce.is_in === true ? 'text-emerald-600' : bounce.is_in === false ? 'text-destructive' : 'text-muted-foreground'
               return <div key={`${bounce.bounce_index}-${bounce.frame_idx}`} className="flex items-center justify-between gap-2 py-2 text-[11px]"><span title={`Frame ${bounce.frame_idx}`}>Bounce {bounce.bounce_index} · {bounce.timestamp.toFixed(2)} dtk</span><span className={callClass}>{callLabel}</span><span className="text-muted-foreground">{bounce.speed_kmh == null ? '—' : `${bounce.speed_kmh.toFixed(1)} km/jam`}</span></div>
