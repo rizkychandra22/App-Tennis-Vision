@@ -1,0 +1,27 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "tui",
+  "tasks": {
+    "dev:task": {
+      "cache": false,
+      "persistent": true
+    },
+    "typecheck:task": {
+      "inputs": ["src/**/*.{ts,tsx}", "tsconfig*.json"],
+      "outputs": ["node_modules/.tmp/*.tsbuildinfo"]
+    },
+    "build:task": {
+      "dependsOn": ["typecheck:task"],
+      "inputs": ["src/**", "public/**", "index.html", "vite.config.ts", "tsconfig*.json"],
+      "outputs": ["dist/**"]
+    },
+    "lint:task": {
+      "inputs": ["src/**/*.{ts,tsx}", "eslint.config.js"]
+    },
+    "preview:task": {
+      "dependsOn": ["build:task"],
+      "cache": false,
+      "persistent": true
+    }
+  }
+}
