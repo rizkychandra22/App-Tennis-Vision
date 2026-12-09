@@ -315,10 +315,39 @@ export default function AnalysisPage() {
         jobPollTimerRef.current = window.setTimeout(() => void checkStatus(), 2000);
       } catch (error) {
         if (runId !== uploadRunRef.current) return;
-        const status = isAxiosError(error) ? error.response?.status : undefined;
+        let statusError: unknown = error;
+        let status = isAxiosError(statusError) ? statusError.response?.status : undefined;
+
+        if (status === 404) {
+          try {
+            const result = await getVideoAnalysisResult(jobId);
+            if (runId !== uploadRunRef.current) return;
+            setVideoResult(result);
+            setPollMessage("");
+            setUploadPhase("done");
+            return;
+          } catch (resultError) {
+            if (runId !== uploadRunRef.current) return;
+            const resultStatus = isAxiosError(resultError)
+              ? resultError.response?.status
+              : undefined;
+            if (resultStatus === 404) {
+              setVideoJob(null);
+              setUploadPhase("failed");
+              setPollMessage("");
+              setUploadError(
+                "Status job hilang dan hasil analisis belum tersimpan. Pilih Coba lagi untuk mengunggah ulang video.",
+              );
+              return;
+            }
+            statusError = resultError;
+            status = resultStatus;
+          }
+        }
+
         const canRetry =
-          isAxiosError(error) &&
-          error.code !== "ERR_CANCELED" &&
+          isAxiosError(statusError) &&
+          statusError.code !== "ERR_CANCELED" &&
           (status === undefined || status === 408 || status === 429 || status >= 500);
         failedChecks += 1;
         if (canRetry && failedChecks <= 3) {
@@ -330,7 +359,7 @@ export default function AnalysisPage() {
         }
         setUploadPhase("status-unavailable");
         setPollMessage(
-          `${getApiErrorMessage(error, "Status analisis belum dapat diambil.")} Pilih Cek status untuk memeriksa analisis yang sama.`,
+          `${getApiErrorMessage(statusError, "Status analisis belum dapat diambil.")} Pilih Cek status untuk memeriksa analisis yang sama.`,
         );
       }
     };
