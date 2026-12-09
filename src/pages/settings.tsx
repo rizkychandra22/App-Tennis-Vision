@@ -230,8 +230,13 @@ export default function SettingsPage() {
 
               <div className="rounded-2xl bg-muted/40 border border-border/50 p-3.5 text-xs text-muted-foreground space-y-2 text-left">
                 <div className="flex justify-between">
-                  <span>Antarmuka Klien</span>
+                  <span>Desain Aplikasi</span>
                   <span className="font-semibold text-foreground">React + shadcn/ui</span>
+                </div>
+                <Separator />
+                <div className="flex justify-between">
+                  <span>Sistem Aplikasi</span>
+                  <span className="font-semibold text-foreground">Fast API + venv</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between">
