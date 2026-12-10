@@ -21,6 +21,7 @@ import { getVideoGameMode } from "@/lib/detection-preferences";
 import {
   getVideoAnalysisJob,
   getVideoAnalysisResult,
+  subscribeVideoAnalysisJob,
   uploadVideoForAnalysis,
   type VideoAnalysisJob,
   type VideoAnalysisResult,
@@ -79,6 +80,7 @@ export default function AnalysisPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const frameTimerRef = useRef<number | null>(null);
   const jobPollTimerRef = useRef<number | null>(null);
+  const jobStreamCleanupRef = useRef<(() => void) | null>(null);
   const uploadRunRef = useRef(0);
   const uploadAbortRef = useRef<AbortController | null>(null);
   const isUploadBusy =
@@ -91,6 +93,7 @@ export default function AnalysisPage() {
     () => () => {
       if (frameTimerRef.current !== null) window.clearInterval(frameTimerRef.current);
       if (jobPollTimerRef.current !== null) window.clearTimeout(jobPollTimerRef.current);
+      jobStreamCleanupRef.current?.();
       uploadRunRef.current += 1;
       uploadAbortRef.current?.abort();
       socketRef.current?.close();
@@ -257,6 +260,8 @@ export default function AnalysisPage() {
     uploadRunRef.current += 1;
     if (jobPollTimerRef.current !== null) window.clearTimeout(jobPollTimerRef.current);
     jobPollTimerRef.current = null;
+    jobStreamCleanupRef.current?.();
+    jobStreamCleanupRef.current = null;
     uploadAbortRef.current?.abort();
     uploadAbortRef.current = null;
     setUploadPhase("idle");
@@ -283,6 +288,40 @@ export default function AnalysisPage() {
     }
   };
 
+  const handleJobUpdate = async (job: VideoAnalysisJob, runId: number): Promise<boolean> => {
+    if (runId !== uploadRunRef.current) return true;
+    setVideoJob(job);
+
+    if (job.status === "failed") {
+      setPollMessage("");
+      setUploadPhase("failed");
+      setUploadError(job.error || "Analisis video gagal diproses oleh backend.");
+      return true;
+    }
+
+    if (job.status === "done") {
+      setUploadPhase("loading-result");
+      try {
+        const result = await getVideoAnalysisResult(job.job_id);
+        if (runId !== uploadRunRef.current) return true;
+        setVideoResult(result);
+        setPollMessage("");
+        setUploadPhase("done");
+      } catch (error) {
+        if (runId !== uploadRunRef.current) return true;
+        setUploadPhase("status-unavailable");
+        setPollMessage(
+          `${getApiErrorMessage(error, "Hasil analisis belum dapat dimuat.")} Pilih Cek status untuk memeriksa analisis yang sama.`,
+        );
+      }
+      return true;
+    }
+
+    setPollMessage("");
+    setUploadPhase(job.status === "queued" ? "queued" : "processing");
+    return false;
+  };
+
   const pollVideoJob = (jobId: string, runId: number) => {
     let failedChecks = 0;
     const checkStatus = async () => {
@@ -290,29 +329,12 @@ export default function AnalysisPage() {
       try {
         const job = await getVideoAnalysisJob(jobId);
         if (runId !== uploadRunRef.current) return;
-        setVideoJob(job);
-
-        if (job.status === "failed") {
-          setPollMessage("");
-          setUploadPhase("failed");
-          setUploadError(job.error || "Analisis video gagal diproses oleh backend.");
-          return;
-        }
-
-        if (job.status === "done") {
-          setUploadPhase("loading-result");
-          const result = await getVideoAnalysisResult(job.job_id);
-          if (runId !== uploadRunRef.current) return;
-          setVideoResult(result);
-          setPollMessage("");
-          setUploadPhase("done");
-          return;
-        }
 
         failedChecks = 0;
-        setPollMessage("");
-        setUploadPhase(job.status === "queued" ? "queued" : "processing");
-        jobPollTimerRef.current = window.setTimeout(() => void checkStatus(), 2000);
+        const finished = await handleJobUpdate(job, runId);
+        if (!finished && runId === uploadRunRef.current) {
+          jobPollTimerRef.current = window.setTimeout(() => void checkStatus(), 4000);
+        }
       } catch (error) {
         if (runId !== uploadRunRef.current) return;
         let statusError: unknown = error;
@@ -367,6 +389,23 @@ export default function AnalysisPage() {
     void checkStatus();
   };
 
+  const watchVideoJob = (jobId: string, runId: number) => {
+    jobStreamCleanupRef.current?.();
+    if (jobPollTimerRef.current !== null) window.clearTimeout(jobPollTimerRef.current);
+    jobPollTimerRef.current = null;
+
+    jobStreamCleanupRef.current = subscribeVideoAnalysisJob(jobId, {
+      onUpdate: (job) => {
+        void handleJobUpdate(job, runId);
+      },
+      onFallback: () => {
+        if (runId !== uploadRunRef.current) return;
+        jobStreamCleanupRef.current = null;
+        pollVideoJob(jobId, runId);
+      },
+    });
+  };
+
   const startVideoAnalysis = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     if (!selectedFile || isUploadBusy) return;
@@ -387,11 +426,13 @@ export default function AnalysisPage() {
             ? "loading-result"
             : "processing",
       );
-      pollVideoJob(videoJob.job_id, runId);
+      watchVideoJob(videoJob.job_id, runId);
       return;
     }
 
     if (jobPollTimerRef.current !== null) window.clearTimeout(jobPollTimerRef.current);
+    jobStreamCleanupRef.current?.();
+    jobStreamCleanupRef.current = null;
     uploadRunRef.current += 1;
     const runId = uploadRunRef.current;
     const controller = new AbortController();
@@ -413,7 +454,7 @@ export default function AnalysisPage() {
       setVideoJob(job);
       setUploadProgress(1);
       setUploadPhase(job.status === "queued" ? "queued" : "processing");
-      pollVideoJob(job.job_id, runId);
+      watchVideoJob(job.job_id, runId);
     } catch (error) {
       if (runId !== uploadRunRef.current) return;
       setUploadPhase("failed");

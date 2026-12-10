@@ -190,6 +190,79 @@ export async function getVideoAnalysisJob(jobId: string): Promise<VideoAnalysisJ
   return response.data;
 }
 
+export type SubscribeVideoJobOptions = {
+  onUpdate: (job: VideoAnalysisJob) => void;
+  onFallback?: () => void;
+};
+
+export function getVideoAnalysisJobEventsUrl(jobId: string): string {
+  const configuredUrl = import.meta.env.VITE_API_URL;
+  if (!configuredUrl) throw new Error("Endpoint API belum dikonfigurasi.");
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost";
+  const base = new URL(configuredUrl.endsWith("/") ? configuredUrl : `${configuredUrl}/`, origin);
+  return new URL(`${ANALYSIS_ENDPOINT}/jobs/${encodeURIComponent(jobId)}/events`, base).toString();
+}
+
+/**
+ * GET /api/v1/analysis/jobs/{job_id}/events (SSE) — langganan progres job real-time.
+ * Jika EventSource tidak didukung atau endpoint SSE belum tersedia di backend,
+ * memanggil `onFallback` agar UI otomatis beralih ke polling `GET /jobs/{job_id}`.
+ */
+export function subscribeVideoAnalysisJob(
+  jobId: string,
+  { onUpdate, onFallback }: SubscribeVideoJobOptions,
+): () => void {
+  if (typeof EventSource === "undefined") {
+    onFallback?.();
+    return () => {};
+  }
+
+  let closed = false;
+  let completed = false;
+  let source: EventSource;
+
+  try {
+    source = new EventSource(getVideoAnalysisJobEventsUrl(jobId));
+  } catch {
+    onFallback?.();
+    return () => {};
+  }
+
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    source.close();
+  };
+
+  const handleEvent = (event: MessageEvent<string>) => {
+    if (closed) return;
+    try {
+      const job = JSON.parse(event.data) as VideoAnalysisJob;
+      if (job.status === "done" || job.status === "failed") {
+        completed = true;
+        close();
+      }
+      onUpdate(job);
+    } catch {
+      // Abaikan event non-JSON (misal heartbeat/komentar).
+    }
+  };
+
+  source.onmessage = handleEvent;
+  source.addEventListener("progress", handleEvent);
+  source.addEventListener("done", handleEvent);
+  source.addEventListener("failed", handleEvent);
+
+  source.onerror = () => {
+    if (closed || completed) return;
+    close();
+    onFallback?.();
+  };
+
+  return close;
+}
+
 /** GET /api/v1/analysis/jobs — endpoint asynchronous pada backend branch tertentu. */
 export async function listVideoAnalysisJobs(limit = 50): Promise<VideoAnalysisJob[]> {
   const response = await apiClient.get<VideoAnalysisJob[]>(`${ANALYSIS_ENDPOINT}/jobs`, {
