@@ -138,7 +138,13 @@ export const AppLayout: React.FC = () => {
 
   // Mobile Mode: Layout utama aplikasi
   return (
-    <div className="min-h-screen bg-[#f8f9fa] dark:bg-background flex flex-col justify-between font-sans max-w-md mx-auto relative shadow-2xl overflow-x-hidden">
+    <div className="relative isolate min-h-screen max-w-md mx-auto flex flex-col justify-between overflow-x-hidden bg-[#f8f9fa] font-sans shadow-2xl dark:bg-background">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden"
+      >
+        <TennisBall className="size-80 stroke-[0.7] text-foreground opacity-[0.045]" />
+      </div>
       {/* Top Header */}
       <header className="px-5 pt-8 pb-4 bg-[#f8f9fa]/95 dark:bg-background/95 backdrop-blur-sm sticky top-0 z-20">
         <div className="flex items-start justify-between">
@@ -165,7 +171,7 @@ export const AppLayout: React.FC = () => {
       </header>
 
       {/* Main Content Area (Outlet for child routes) */}
-      <main className="scrollbar-hidden flex-1 px-5 pb-28 pt-1 overflow-y-auto">
+      <main className="scrollbar-hidden relative z-10 flex-1 px-5 pb-28 pt-1 overflow-y-auto">
         <Outlet />
       </main>
 
