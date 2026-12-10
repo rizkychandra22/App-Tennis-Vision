@@ -941,7 +941,7 @@ export default function AnalysisPage() {
             </CardContent>
           </Card>
           <p className="text-[11px] text-center text-muted-foreground leading-relaxed px-1">
-            Hasil analisis live bergantung pada model yang tersedia di sistem AI Tennis Vision.
+            Hasil analisis live bergantung pada model yang tersedia di sistem.
           </p>
         </>
       )}
